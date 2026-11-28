@@ -1,11 +1,25 @@
 import { useState, type ReactNode } from 'react'
 import { Check, Download, Heart, Play, Plus, RotateCcw } from 'lucide-react'
-import { cardNumber, palette, type Card, type Color, type Zone, zones } from '../data/cards'
+import { cardNumber, palette, type Card, type Zone, zones } from '../data/cards'
 import { useLibrary } from '../lib/library'
 
-export function CoverArt({ color, variant = 0, className = '' }: { color: Color; variant?: number; className?: string }) {
-  return <span className={`cover-art cover-${color} cover-variant-${variant % 4} ${className}`} aria-hidden="true">
-    <i className="cover-ring" /><i className="cover-wave" /><b className="cover-shape">{palette[color].symbol}</b>
+type CoverArtProps = { card: Card; eager?: boolean } | { zone: Zone; variant: number }
+
+export function CoverArt(props: CoverArtProps) {
+  const isTrack = 'card' in props
+  const color = isTrack ? props.card.color : props.zone
+  const variant = isTrack ? props.card.id : props.variant
+  const filename = isTrack ? cardNumber(props.card) : `zone-${props.zone}`
+  const src = `${import.meta.env.BASE_URL}covers/${filename}.jpg`
+  const [failedSource, setFailedSource] = useState<string | null>(null)
+  const failed = failedSource === src
+
+  return <span className={`cover-art cover-${color} cover-variant-${variant % 4}${failed ? ' cover-fallback' : ''}`} aria-hidden="true">
+    <span className="cover-geometry">
+      <i className="cover-ring" /><i className="cover-wave" /><b className="cover-shape">{palette[color].symbol}</b>
+    </span>
+    {!failed && <img key={src} className="cover-image" src={src} alt=""
+      loading={isTrack && !props.eager ? 'lazy' : 'eager'} onError={() => setFailedSource(src)} />}
   </span>
 }
 
@@ -32,7 +46,7 @@ export function CardActions({ card }: { card: Card }) {
 function TrackPoster({ card }: { card: Card }) {
   return <div className={`png-poster track-poster zone-${card.color}`}>
     <p className="poster-brand">SIGNAL FM</p>
-    <div className="poster-contour"><CoverArt color={card.color} variant={card.id} /></div>
+    <div className="poster-contour"><CoverArt card={card} eager /></div>
     <CardCode card={card} />
     <h2>{card.title}</h2>
     <p className="poster-quote">{card.description}</p>
@@ -49,7 +63,7 @@ export function Strength({ title, value, onChange }: { title: string; value: num
 export function CardChoice({ card, selected, disabled, onClick }: { card: Card; selected: boolean; disabled: boolean; onClick: () => void }) {
   return <article className={`album-card zone-${card.color}`}>
     <button type="button" className="album-select card-choice" aria-pressed={selected} disabled={disabled} onClick={onClick}>
-      <CoverArt color={card.color} variant={card.id} />
+      <CoverArt card={card} />
       <CardCode card={card} />
       <span className="album-caption"><strong>{card.title}</strong><span aria-hidden="true">{selected ? <Check size={17} /> : <Plus size={17} />}</span></span>
     </button>
@@ -68,7 +82,7 @@ export function ZoneFilter({ value, onChange }: { value: Zone; onChange: (zone: 
 export function ToolCard({ card, onClick }: { card: Card; onClick: () => void }) {
   return <article className={`album-card zone-${card.color}`}>
     <button type="button" className="album-select tool-card" onClick={onClick}>
-      <CoverArt color={card.color} variant={card.id} />
+      <CoverArt card={card} />
       <CardCode card={card} />
       <span className="album-caption"><strong>{card.title}</strong><Play size={15} aria-hidden="true" /></span>
     </button>
@@ -85,7 +99,7 @@ export function RecordCard({ card, onTool, details }: { card: Card; onTool: (car
     <div className="record-surface">
       <div className="flip-inner">
         <div className="flip-face" aria-hidden={flipped}>
-          <CoverArt color={card.color} variant={card.id} />
+          <CoverArt card={card} />
           <CardCode card={card} />
           <strong className="record-title">{card.title}</strong>
         </div>

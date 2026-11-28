@@ -122,11 +122,16 @@ button, .studio-link { transition: border-color 150ms ease, background-color 150
 .zone-caption small { color: var(--muted); font-size: .79rem; }
 
 .cover-art {
-  position: relative; isolation: isolate; display: grid; place-items: center; width: 100%; aspect-ratio: 1; overflow: hidden;
+  position: relative; isolation: isolate; display: block; width: 100%; aspect-ratio: 1; overflow: hidden;
   border-radius: 10px; background: var(--cover-base); color: var(--accent-text);
+}
+.cover-image { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
+.cover-geometry {
+  position: absolute; inset: 0; display: grid; place-items: center; visibility: hidden;
   background: radial-gradient(ellipse at 11% 9%, var(--cover-light), transparent 76%), linear-gradient(145deg, var(--cover-base), #181e28);
 }
-.cover-art::before {
+.cover-fallback .cover-geometry, .export-host .cover-geometry { visibility: visible; }
+.cover-geometry::before {
   content: ''; position: absolute; inset: 0; opacity: .28;
   background: repeating-linear-gradient(115deg, transparent 0 7px, #14141930 8px, transparent 9px 12px);
 }
@@ -336,7 +341,7 @@ body:has(dialog[open]) { overflow: hidden; }
 .png-poster h2 { font-size: 1.85rem; margin: 5px 0 12px; overflow-wrap: anywhere; }
 .png-poster h3 { font-size: 1.02rem; margin: 5px 0; }
 .poster-contour { width: min(100%, 320px); margin: 13px auto 14px; }
-.poster-contour .cover-art { background: var(--cover-base); color: var(--accent-text); }
+.poster-contour .cover-geometry { background: var(--cover-base); }
 .poster-contour .cover-ring { box-shadow: 0 0 0 10px #e0e2ce30, 0 0 0 21px #dfded121; }
 .poster-contour .cover-shape { font-size: 6rem; }
 .poster-quote { color: #d9d8d4; border-left: 3px solid var(--accent); padding-left: 10px; }
@@ -350,7 +355,7 @@ body:has(dialog[open]) { overflow: hidden; }
 .poster-track p, .poster-song p, .poster-count { color: #bbc0c4; overflow-wrap: anywhere; }
 .poster-count { margin-bottom: 12px; }
 .poster-covers { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; margin-bottom: 12px; }
-.poster-covers .cover-art { background: var(--cover-base); }
+.poster-covers .cover-geometry { background: var(--cover-base); }
 .poster-covers .cover-shape { font-size: 1.85rem; }
 .export-item { display: flex; gap: 8px; flex-wrap: wrap; align-items: baseline; }
 .export-note { margin-top: 5px; white-space: pre-wrap; }

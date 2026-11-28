@@ -13,7 +13,12 @@ export async function downloadPoster(content: ReactNode, filename: string, signa
   try {
     flushSync(() => root.render(content))
     const element = host.firstElementChild as HTMLElement
-    await document.fonts.ready
+    await Promise.all([
+      document.fonts.ready,
+      ...Array.from(element.querySelectorAll('img'), image => image.decode().catch(() => {
+        image.hidden = true
+      })),
+    ])
     signal.throwIfAborted()
     const { width, height } = element.getBoundingClientRect()
     const scale = Math.min(2.5, Math.sqrt(12_000_000 / (width * height)), 15_000 / height)

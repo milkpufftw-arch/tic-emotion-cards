@@ -34,6 +34,15 @@ npm run preview
 
 `npm run build` 會執行 TypeScript、ESLint 及 Vite 建置，產物位於 `dist/`。目前可交由靜態網站服務部署。
 
+## 加入自製封面
+
+將 JPG 放入 [`public/covers/`](public/covers/) 後即可隨網站發布。可以分批加入，尚未加入或載入失敗的圖片會使用幾何封面。
+
+- 首頁四色專輯使用 `zone-red.jpg`、`zone-yellow.jpg`、`zone-blue.jpg`、`zone-green.jpg`。
+- 牌卡使用兩位數編號 `01.jpg` 至 `60.jpg`，例如第 7 張存成 `07.jpg`。
+
+封面會等比例裁切填滿原有版面。單張 PNG 與精選歌單海報也會使用已載入的插畫。使用 Vite 正式建置時，`public/covers/` 會複製到 `dist/covers/`。
+
 ## 資料與外部連線
 
 React 目前頁面的記憶體保存選牌、時間軸、歌單與筆記。清空重置會停止環境音、移除播放器並清除各分頁資料。PNG 在本機產生，下載檔案與已複製的剪貼簿內容由使用者管理。

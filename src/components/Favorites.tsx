@@ -49,7 +49,7 @@ export function Favorites({ zone, bodyIds, timelineBodyIds, onNote, onClose }: {
       <h2>我的精選歌單</h2>
       <p className="poster-count">{favorites.length} 張收藏</p>
       <div className="poster-covers" aria-hidden="true">
-        {favorites.slice(0, 4).map(({ card }) => <div className={`zone-${card.color}`} key={card.id}><CoverArt color={card.color} variant={card.id} /></div>)}
+        {favorites.slice(0, 4).map(({ card }) => <div className={`zone-${card.color}`} key={card.id}><CoverArt card={card} eager /></div>)}
       </div>
       {favorites.map(({ card, note }) => <section className={`poster-track zone-${card.color}`} key={card.id}>
         <CardCode card={card} />
@@ -62,7 +62,7 @@ export function Favorites({ zone, bodyIds, timelineBodyIds, onNote, onClose }: {
   return <Dialog title="我的收藏與紀錄" onClose={onClose} variant="drawer">
     {favorites.length ? <ul className="favorite-drawer-list">
       {favorites.map(({ card, note }) => <li className={`drawer-track zone-${card.color}`} key={card.id}>
-        <div className="drawer-track-info"><CoverArt color={card.color} variant={card.id} />
+        <div className="drawer-track-info"><CoverArt card={card} />
           <div><CardCode card={card} /><strong>{card.title}</strong></div>
           <CardActions card={card} />
         </div>

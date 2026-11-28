@@ -31,7 +31,7 @@ export function CheckIn({ zone, onZone, selected, onSelect, onTool }: {
         {zones.map((color, index) => {
           const item = palette[color]
           return <button type="button" key={color} className={`zone-album zone-${color}`} aria-pressed={zone === color} onClick={() => onZone(color)}>
-            <CoverArt color={color} variant={index} />
+            <CoverArt zone={color} variant={index} />
             <span className="zone-tag"><span aria-hidden="true">{item.symbol}</span> {item.name}</span>
             <span className="zone-select-mark" aria-hidden="true">{zone === color && <Check size={17} />}</span>
             <span className="zone-caption"><strong>{item.metaphor}</strong><small>{item.hint}</small></span>
