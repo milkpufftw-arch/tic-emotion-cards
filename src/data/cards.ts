@@ -13,11 +13,11 @@ export interface Card {
 export const zones: Zone[] = ['red', 'yellow', 'blue', 'green']
 
 export const palette = {
-  neutral: { symbol: '◎', label: '身體雷達', name: '身體雷達', metaphor: '', hint: '' },
-  red: { symbol: '▲', label: '紅區・過載', name: '紅區', metaphor: '引擎過熱', hint: '太多了，快要爆炸' },
-  yellow: { symbol: '◆', label: '黃區・警戒', name: '黃區', metaphor: '黃燈閃爍', hint: '有點緊，腦袋停不下來' },
-  blue: { symbol: '▼', label: '藍區・關機', name: '藍區', metaphor: '沒電當機', hint: '好累，想靜靜待一下' },
-  green: { symbol: '●', label: '綠區・穩定', name: '綠區', metaphor: '電量剛好', hint: '安心，可以照自己的步調' },
+  neutral: { symbol: '◎', label: '身體訊號', name: '身體雷達', metaphor: '', hint: '' },
+  red: { symbol: '▲', label: '紅區・高分貝', name: '紅區', metaphor: '高分貝過載', hint: '雜訊太大，引擎過熱' },
+  yellow: { symbol: '◆', label: '黃區・干擾', name: '黃區', metaphor: '訊號不穩', hint: '有點緊繃，腦袋轉不停' },
+  blue: { symbol: '▼', label: '藍區・低電量', name: '藍區', metaphor: '低電量休眠', hint: '沒電當機，想切飛航模式' },
+  green: { symbol: '●', label: '綠區・穩定', name: '綠區', metaphor: '順暢播放中', hint: '節奏剛好，可以按自己的步調' },
 } satisfies Record<Color, object>
 
 export const cards: Card[] = [

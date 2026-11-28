@@ -1,9 +1,42 @@
-import type { ReactNode } from 'react'
-import { ArrowRight, Check, Plus, RotateCcw } from 'lucide-react'
-import { cardNumber, palette, type Card, type Zone, zones } from '../data/cards'
+import { useState, type ReactNode } from 'react'
+import { Check, Download, Heart, Play, Plus, RotateCcw } from 'lucide-react'
+import { cardNumber, palette, type Card, type Color, type Zone, zones } from '../data/cards'
+import { useLibrary } from '../lib/library'
+
+export function CoverArt({ color, variant = 0, className = '' }: { color: Color; variant?: number; className?: string }) {
+  return <span className={`cover-art cover-${color} cover-variant-${variant % 4} ${className}`} aria-hidden="true">
+    <i className="cover-ring" /><i className="cover-wave" /><b className="cover-shape">{palette[color].symbol}</b>
+  </span>
+}
 
 export function CardCode({ card }: { card: Card }) {
-  return <span className="card-code"><span aria-hidden="true">{palette[card.color].symbol}</span> {cardNumber(card)}</span>
+  return <span className="card-code"><span aria-hidden="true">{palette[card.color].symbol}</span> TRACK {cardNumber(card)}</span>
+}
+
+export function CardActions({ card }: { card: Card }) {
+  const { favorites, toggleFavorite, exportPoster, exporting } = useLibrary()
+  const saved = favorites.some(favorite => favorite.card.id === card.id)
+  const number = cardNumber(card)
+  return <div className="card-actions">
+    <button type="button" className="icon-button favorite-button" aria-label={`收藏 TRACK ${number} ${card.title}`} aria-pressed={saved} onClick={event => {
+      event.stopPropagation()
+      toggleFavorite(card)
+    }}><Heart size={16} fill={saved ? 'currentColor' : 'none'} /></button>
+    <button type="button" className="icon-button" aria-label={`下載 TRACK ${number} ${card.title}`} disabled={exporting} onClick={event => {
+      event.stopPropagation()
+      exportPoster(<TrackPoster card={card} />, `SIGNAL-FM-TRACK-${number}.png`)
+    }}><Download size={16} /></button>
+  </div>
+}
+
+function TrackPoster({ card }: { card: Card }) {
+  return <div className={`png-poster track-poster zone-${card.color}`}>
+    <p className="poster-brand">SIGNAL FM</p>
+    <div className="poster-contour"><CoverArt color={card.color} variant={card.id} /></div>
+    <CardCode card={card} />
+    <h2>{card.title}</h2>
+    <p className="poster-quote">{card.description}</p>
+  </div>
 }
 
 export function Strength({ title, value, onChange }: { title: string; value: number; onChange: (value: number) => void }) {
@@ -14,10 +47,14 @@ export function Strength({ title, value, onChange }: { title: string; value: num
 }
 
 export function CardChoice({ card, selected, disabled, onClick }: { card: Card; selected: boolean; disabled: boolean; onClick: () => void }) {
-  return <button type="button" className={`card-choice zone-${card.color}`} aria-pressed={selected} disabled={disabled} onClick={onClick}>
-    <span className="choice-top"><CardCode card={card} />{selected ? <Check size={20} /> : <Plus size={20} />}</span>
-    <strong>{card.title}</strong>
-  </button>
+  return <article className={`album-card zone-${card.color}`}>
+    <button type="button" className="album-select card-choice" aria-pressed={selected} disabled={disabled} onClick={onClick}>
+      <CoverArt color={card.color} variant={card.id} />
+      <CardCode card={card} />
+      <span className="album-caption"><strong>{card.title}</strong><span aria-hidden="true">{selected ? <Check size={17} /> : <Plus size={17} />}</span></span>
+    </button>
+    <CardActions card={card} />
+  </article>
 }
 
 export function ZoneFilter({ value, onChange }: { value: Zone; onChange: (zone: Zone) => void }) {
@@ -28,26 +65,53 @@ export function ZoneFilter({ value, onChange }: { value: Zone; onChange: (zone: 
   </div>
 }
 
-export function ToolRow({ card, onClick }: { card: Card; onClick: () => void }) {
-  return <button className={`tool-row zone-${card.color}`} onClick={onClick}><CardCode card={card} /><strong>{card.title}</strong><ArrowRight size={17} aria-hidden="true" /></button>
+export function ToolCard({ card, onClick }: { card: Card; onClick: () => void }) {
+  return <article className={`album-card zone-${card.color}`}>
+    <button type="button" className="album-select tool-card" onClick={onClick}>
+      <CoverArt color={card.color} variant={card.id} />
+      <CardCode card={card} />
+      <span className="album-caption"><strong>{card.title}</strong><Play size={15} aria-hidden="true" /></span>
+    </button>
+    <CardActions card={card} />
+  </article>
 }
 
-export function FlipCard({ card, flipped, onFlip }: { card: Card; flipped: boolean; onFlip: () => void }) {
-  return <button className={`flip zone-${card.color}${flipped ? ' flipped' : ''}`} onClick={onFlip} aria-label={flipped ? '翻回正面 ' + card.title : '查看保護功能 ' + card.title} aria-pressed={flipped}>
-    <span className="flip-inner">
-      <span className="flip-face" aria-hidden={flipped}>
-        <CardCode card={card} /><strong>{card.title}</strong>
-        <span className="flip-note"><RotateCcw size={14} /> 翻看保護功能</span>
-      </span>
-      <span className="flip-face flip-back" aria-hidden={!flipped}>
-        <CardCode card={card} /><strong>保護功能</strong>
-        <span>{card.description.replace(/^保護功能：/, '')}</span>
-      </span>
-    </span>
-  </button>
+const interactiveCards = new Set([41, 42, 43, 46, 47])
+
+export function RecordCard({ card, onTool, details }: { card: Card; onTool: (card: Card) => void; details?: ReactNode }) {
+  const [flipped, setFlipped] = useState(false)
+  const backLabel = card.category === 'body' ? '身體訊號說明' : card.category === 'emotion' ? '保護功能' : '調節步驟'
+  return <article className={`record-card album-card zone-${card.color}${flipped ? ' flipped' : ''}`}>
+    <div className="record-surface">
+      <div className="flip-inner">
+        <div className="flip-face" aria-hidden={flipped}>
+          <CoverArt color={card.color} variant={card.id} />
+          <CardCode card={card} />
+          <strong className="record-title">{card.title}</strong>
+        </div>
+        <div className="flip-face flip-back" aria-hidden={!flipped}>
+          <CardCode card={card} />
+          <strong className="record-title">{card.title}</strong>
+          <p className="back-label">{backLabel}</p>
+          <p>{card.description.replace(/^保護功能：/, '')}</p>
+        </div>
+      </div>
+      <div className="record-control">
+        {flipped && interactiveCards.has(card.id) && <button className="secondary launch-tool" onClick={event => {
+          event.stopPropagation()
+          onTool(card)
+        }}><Play size={15} /> 啟動工具</button>}
+        <button type="button" className="flip-toggle" aria-label={(flipped ? '翻回封面 ' : '翻面 ') + card.title} aria-pressed={flipped} onClick={() => setFlipped(value => !value)}>
+          <RotateCcw size={14} aria-hidden="true" /> {flipped ? '封面' : '翻面'}
+        </button>
+      </div>
+      <CardActions card={card} />
+    </div>
+    {details}
+  </article>
 }
 
-export function SectionHeading({ icon, title, description }: { icon: ReactNode; title: string; description: string }) {
+export function SectionHeading({ icon, title, description }: { icon: ReactNode; title: string; description?: string }) {
   return <div className="section-heading">
     <span className="section-icon" aria-hidden="true">{icon}</span>
     <div><h2>{title}</h2>{description && <p>{description}</p>}</div>

@@ -1,39 +1,45 @@
-import { useEffect, useRef, useState } from 'react'
-import { Activity, ArrowLeft, BriefcaseMedical, CirclePause, Fingerprint, Layers2, LockKeyhole, Route, Trash2 } from 'lucide-react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { ArrowLeft, CirclePause, Disc3, Heart, RotateCcw, Waves } from 'lucide-react'
 import { type Card, type Zone, palette, toolsFor } from './data/cards'
-import { ToolRow } from './components/Cards'
+import { ToolCard } from './components/Cards'
+import { Favorites } from './components/Favorites'
+import { Player } from './components/Player'
 import { Regulation, SafePause } from './components/Regulation'
 import { CheckIn } from './modes/CheckIn'
 import { Timeline } from './modes/Timeline'
 import { SortGame } from './modes/SortGame'
 import { Kit } from './modes/Kit'
+import { Wall } from './modes/Wall'
+import { useAmbientAudio } from './lib/ambient'
+import { downloadPoster } from './lib/download'
+import { LibraryContext, type Favorite } from './lib/library'
 
-const modes = [
-  { short: '四色電量報到', label: '四色電量報到', icon: Activity },
-  { short: '慢動作時間軸', label: '慢動作時間軸排牌板', icon: Route },
-  { short: '直覺分類遊戲', label: '30 秒直覺分類遊戲', icon: Layers2 },
-  { short: '專屬四色急救包', label: '專屬四色急救包', icon: BriefcaseMedical },
-]
+const modes = ['今日氛圍', '單曲時間軸', '切歌快選', '我的急救歌單', '唱片牆 (60)']
+const emergencyLabels = { red: '紅區降噪', blue: '藍區喚醒' }
 
 export default function App() {
   const [mode, setMode] = useState(0)
   const [session, setSession] = useState(0)
-  const [emergency, setEmergency] = useState<Extract<Zone, 'red' | 'blue'> | null>(null)
+  const [emergency, setEmergency] = useState<keyof typeof emergencyLabels | null>(null)
   const [tool, setTool] = useState<Card | null>(null)
   const [paused, setPaused] = useState(false)
   const [reduced, setReduced] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches)
-  const [cleared, setCleared] = useState(false)
+  const [zone, setZone] = useState<Zone | null>(null)
+  const [bodyIds, setBodyIds] = useState<number[]>([])
+  const [timelineBodyIds, setTimelineBodyIds] = useState<number[]>([])
+  const [favorites, setFavorites] = useState<Favorite[]>([])
+  const [drawer, setDrawer] = useState(false)
+  const [notice, setNotice] = useState('')
+  const [exporting, setExporting] = useState(false)
+  const exportJob = useRef<AbortController | null>(null)
   const emergencyHeading = useRef<HTMLHeadingElement>(null)
+  const audio = useAmbientAudio()
 
   useEffect(() => {
-    document.documentElement.dataset.motion = reduced ? 'off' : ''
-  }, [reduced])
-
-  useEffect(() => {
-    if (!cleared) return
-    const timeout = window.setTimeout(() => setCleared(false), 3200)
+    if (!notice) return
+    const timeout = window.setTimeout(() => setNotice(''), 3500)
     return () => window.clearTimeout(timeout)
-  }, [cleared])
+  }, [notice])
 
   useEffect(() => {
     if (emergency) emergencyHeading.current?.focus()
@@ -50,67 +56,102 @@ export default function App() {
     else setTool(card)
   }
 
+  function toggleFavorite(card: Card) {
+    setFavorites(current => current.some(item => item.card.id === card.id)
+      ? current.filter(item => item.card.id !== card.id)
+      : [...current, { card, note: '' }])
+  }
+
+  async function exportPoster(content: ReactNode, filename: string) {
+    if (exportJob.current) return
+    const job = new AbortController()
+    exportJob.current = job
+    setExporting(true)
+    setNotice('')
+    try {
+      await downloadPoster(content, filename, job.signal)
+      if (!job.signal.aborted) setNotice('PNG 已準備下載')
+    } catch {
+      if (!job.signal.aborted) setNotice('圖片暫時無法匯出，請再試一次。')
+    } finally {
+      if (exportJob.current === job) {
+        exportJob.current = null
+        setExporting(false)
+      }
+    }
+  }
+
   function clear() {
+    exportJob.current?.abort()
+    exportJob.current = null
+    setExporting(false)
+    audio.reset()
     setSession(current => current + 1)
+    setZone(null)
+    setBodyIds([])
+    setTimelineBodyIds([])
+    setFavorites([])
+    setDrawer(false)
     setTool(null)
     setPaused(false)
     selectMode(0)
-    setCleared(true)
+    setNotice('已清空本頁的選擇、歌單與筆記')
   }
 
-  return <div className={`app${reduced ? ' reduce-motion' : ''}`}>
-    <a className="skip-link" href="#main">跳到會談內容</a>
-    <header className="app-header">
-      <button className="brand" onClick={() => selectMode(0)} aria-label="情緒牌卡，回到四色電量報到">
-        <img className="brand-mark" src={`${import.meta.env.BASE_URL}favicon.png`} alt="" width={42} height={42} />
-        <strong>情緒牌卡</strong>
-      </button>
-      <div className="header-actions">
-        <div className="header-emergency" role="group" aria-label="緊急介入">
-          {(['red', 'blue'] as const).map(zone => <button key={zone} className={`emergency-button zone-${zone}`} aria-label={palette[zone].name + '介入'} aria-pressed={emergency === zone} onClick={() => { setEmergency(zone); window.scrollTo(0, 0) }}>
-            <span aria-hidden="true">{palette[zone].symbol}</span><span className="emergency-label">{palette[zone].name}介入</span>
-          </button>)}
-        </div>
-        <button className="motion-button" type="button" role="switch" aria-checked={reduced} onClick={() => setReduced(!reduced)}><span className="switch-track" aria-hidden="true" />減少動態</button>
-        <button className="clear-button" onClick={clear}><Trash2 size={17} aria-hidden="true" /> 清除紀錄</button>
-        <button className="pause-button btn" onClick={() => setPaused(true)}><CirclePause size={19} aria-hidden="true" /> 安全暫停 5 分鐘</button>
-      </div>
-    </header>
-    <div className="workspace">
-      <aside className="sidebar">
-        <div className="nav-group">
-          <p className="nav-label">會談模式</p>
-          <nav aria-label="會談模式">
-            {modes.map(({ short, label, icon: Icon }, index) => <button className="nav-button" key={label} aria-current={!emergency && mode === index ? 'page' : undefined} aria-label={label} onClick={() => selectMode(index)}>
-              <Icon size={19} strokeWidth={1.75} aria-hidden="true" /><span>{short}</span>
-              {!emergency && mode === index && <span className="nav-indicator" aria-hidden="true" />}
-            </button>)}
+  return <LibraryContext.Provider value={{ favorites, toggleFavorite, exportPoster: (content, name) => { void exportPoster(content, name) }, exporting, exportNotice: notice }}>
+    <div className={`app${reduced ? ' reduce-motion' : ''}`}>
+      <a className="skip-link" href="#main">跳到主要內容</a>
+      <header className="app-header">
+        <div className="topbar">
+          <button className="brand" onClick={() => selectMode(0)} aria-label="SIGNAL FM，回到今日氛圍">
+            <span className="brand-mark" aria-hidden="true"><Disc3 size={28} strokeWidth={1.5} /></span><strong>SIGNAL<span> FM</span></strong>
+          </button>
+          <nav className="mode-nav" aria-label="頁面模式">
+            {modes.map((label, index) => <button className="nav-button" key={label} aria-current={!emergency && mode === index ? 'page' : undefined} onClick={() => selectMode(index)}>{label}</button>)}
           </nav>
+          <div className="header-actions">
+            {(['red', 'blue'] as const).map(color => <button key={color} className={`header-button zone-${color}`} aria-pressed={emergency === color} onClick={() => {
+              setEmergency(color)
+              window.scrollTo(0, 0)
+            }}><span aria-hidden="true">{palette[color].symbol}</span><span>{emergencyLabels[color]}</span></button>)}
+            <button className="header-button pause-button" aria-label="暫停休息 5 分鐘" onClick={() => setPaused(true)}><CirclePause size={18} /><span className="pause-long">暫停休息 5 分鐘</span><span className="pause-short" aria-hidden="true">休息 5 分鐘</span></button>
+            <button className="header-button reset-button" aria-label="清空重置" onClick={clear}><RotateCcw size={16} /><span>清空重置</span></button>
+          </div>
+          <div className="header-personal">
+            <button type="button" className="header-button motion-button" role="switch" aria-label="減少動態" aria-checked={reduced} title="減少動態" onClick={() => setReduced(value => !value)}>
+              <Waves size={18} /><span>減少動態</span>
+            </button>
+            <button className="header-button open-favorites" aria-label={`我的收藏 (${favorites.length})`} onClick={() => setDrawer(true)}>
+              <Heart size={18} fill={favorites.length ? 'currentColor' : 'none'} /><span>我的收藏</span> <strong>{favorites.length}</strong>
+            </button>
+          </div>
         </div>
-        <div className="privacy-note">
-          <span aria-hidden="true"><LockKeyhole size={16} /></span><div><strong>會談只存在此頁</strong><small>重新整理即可清除</small></div>
-        </div>
-      </aside>
-      <main id="main" className="wrap" tabIndex={-1}>
+      </header>
+      <main id="main" className="page" tabIndex={-1}>
         {emergency && <section className={`emergency-view zone-${emergency}`}>
-          <button className="secondary btn back-button" onClick={() => { setEmergency(null); document.getElementById('main')?.focus() }}><ArrowLeft size={17} /> 返回會談</button>
-          <header className="intro simple-intro emergency-intro">
-            <div className="eyebrow"><span aria-hidden="true">{palette[emergency].symbol}</span> 緊急介入</div>
-            <h1 ref={emergencyHeading} tabIndex={-1}>{palette[emergency].name}調節工具</h1>
-            <p>可以選一張試試，或先安靜休息一下。</p>
+          <button className="secondary back-button" onClick={() => { setEmergency(null); document.getElementById('main')?.focus() }}><ArrowLeft size={17} /> 返回上一頁</button>
+          <header className="mode-intro">
+            <p className="zone-label">{palette[emergency].symbol} {palette[emergency].metaphor}</p>
+            <h1 ref={emergencyHeading} tabIndex={-1}>{emergencyLabels[emergency]}</h1>
+            <p>選一個現在願意試試看的方法，也可以先休息。</p>
           </header>
-          <div className="panel tool-list">{toolsFor(emergency).map(card => <ToolRow key={card.id} card={card} onClick={() => openTool(card)} />)}</div>
+          <div className="tool-grid">{toolsFor(emergency).map(card => <ToolCard key={card.id} card={card} onClick={() => openTool(card)} />)}</div>
         </section>}
         <div key={session} hidden={!!emergency}>
-          <div hidden={mode !== 0}><CheckIn onTool={openTool} /></div>
-          <div hidden={mode !== 1}><Timeline onTool={openTool} /></div>
-          <div hidden={mode !== 2}><SortGame active={mode === 2 && !emergency && !tool && !paused} reduced={reduced} /></div>
-          <div hidden={mode !== 3}><Kit /></div>
+          <div hidden={mode !== 0}><CheckIn zone={zone} onZone={setZone} selected={bodyIds} onSelect={setBodyIds} onTool={openTool} /></div>
+          <div hidden={mode !== 1}><Timeline bodyIds={timelineBodyIds} onBody={setTimelineBodyIds} onTool={openTool} /></div>
+          <div hidden={mode !== 2}><SortGame active={mode === 2 && !emergency && !tool && !paused && !drawer} reduced={reduced} onTool={openTool} /></div>
+          <div hidden={mode !== 3}><Kit active={mode === 3 && !emergency && !paused} /></div>
+          <div hidden={mode !== 4}><Wall onTool={openTool} /></div>
         </div>
       </main>
+      <Player audio={audio} zone={zone} />
+      {tool && <Regulation key={tool.id} card={tool} onClose={() => setTool(null)} />}
+      {paused && <SafePause onClose={() => setPaused(false)} audio={audio} />}
+      {drawer && <Favorites zone={zone} bodyIds={bodyIds} timelineBodyIds={timelineBodyIds}
+        onNote={(id, note) => setFavorites(current => current.map(item => item.card.id === id ? { ...item, note } : item))}
+        onClose={() => setDrawer(false)} />}
+      <div className={notice ? 'toast' : 'visually-hidden'} role="status">{notice}</div>
     </div>
-    {tool && <Regulation key={tool.id} card={tool} onClose={() => setTool(null)} />}
-    {paused && <SafePause onClose={() => setPaused(false)} />}
-    <div className={cleared ? 'toast' : 'visually-hidden'} role="status">{cleared && <><Fingerprint size={18} aria-hidden="true" /> 已清除本次會談紀錄</>}</div>
-  </div>
+  </LibraryContext.Provider>
 }

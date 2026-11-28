@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { Pause, Play, RotateCcw } from 'lucide-react'
+import { Pause, Play, RotateCcw, Volume2, VolumeX } from 'lucide-react'
+import type { AmbientAudio } from '../lib/ambient'
 import { type Card } from '../data/cards'
-import { CardCode } from './Cards'
+import { CardActions, CardCode } from './Cards'
 import { Dialog } from './Dialog'
 import { clock, Countdown, useTimer } from './Timer'
 
@@ -42,7 +43,7 @@ function SensoryChecklist() {
 export function Regulation({ card, onClose }: { card: Card; onClose: () => void }) {
   return <Dialog title={card.title} onClose={onClose}>
     <div className={`regulation zone-${card.color}`}>
-      <CardCode card={card} />
+      <div className="regulation-code"><CardCode card={card} /><CardActions card={card} /></div>
       <p>{card.description}</p>
       {card.id === 41 && <Countdown duration={30} />}
       {card.id === 42 && <Countdown duration={10} />}
@@ -52,13 +53,19 @@ export function Regulation({ card, onClose }: { card: Card; onClose: () => void 
   </Dialog>
 }
 
-export function SafePause({ onClose }: { onClose: () => void }) {
+export function SafePause({ onClose, audio }: { onClose: () => void; audio: AmbientAudio }) {
   const timer = useTimer(300, true)
-  return <Dialog title="安全暫停" onClose={onClose} pause>
+  return <Dialog title="暫停休息" onClose={onClose} variant="pause">
     <span className="pause-emblem"><Pause size={29} aria-hidden="true" /></span>
     <p>不用解釋原因，你現在很安全。我們先休息一下。</p>
     <div className="timer-number" aria-label={`剩餘 ${timer.remaining} 秒`}>{clock(timer.remaining)}</div>
     <p role="status">{timer.remaining === 0 ? '五分鐘到了。你可以照自己的步調回來。' : '你可以在準備好時回來。'}</p>
-    <button className="primary btn" onClick={onClose}>我準備好回來了</button>
+    <div className="action-row pause-actions">
+      <button className="primary" onClick={onClose}>我準備好回來了</button>
+      <button className="secondary" onClick={() => { void audio.toggle() }}>
+        {audio.playing || audio.starting ? <><VolumeX size={17} /> 暫停環境音</> : <><Volume2 size={17} /> 播放環境音</>}
+      </button>
+    </div>
+    {audio.error && <p role="alert">{audio.error}</p>}
   </Dialog>
 }
