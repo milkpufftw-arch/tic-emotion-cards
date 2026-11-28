@@ -4,6 +4,7 @@
 | --- | --- |
 | 專案 | 創傷知情情緒牌卡（60 張），供社工與青少年進行一對一會談 |
 | GitHub Repository | [milkpufftw-arch/tic-emotion-cards](https://github.com/milkpufftw-arch/tic-emotion-cards) |
+| 遠端保存 | 已保存於 `codex/project-handoff`。首次推送後，GitHub 的預設分支指向該分支。 |
 | 目前版本 | `package.json` 為 1.0.0。版本號供程式與建置辨識 |
 | 最近更新 | 2026-11-28（台灣時間） |
 | 最近重要成果 | 完成 60 張牌卡與四種會談模式，建立開發、驗證與跨環境交接規範 |
@@ -24,8 +25,8 @@
 
 ## 進行中與待辦
 
-- 目前沒有進行中的功能開發。首次盤點時，本機和 GitHub 均無提交，原有應用程式仍在工作目錄。以當次交付報告及 `git ls-remote --symref origin` 核對首次保存與 `main` 基準的最終狀態。
-- 建立 `main` 基準與 PR 審查流程，若遠端尚無 `main`，由專案擁有者決定基準版本。
+- 目前沒有進行中的功能開發。原有應用程式已保存為基準提交 `fc9b09b306e19dfefc94e2935bdf5d19054e26af`，管理文件另行提交在同一分支。
+- 遠端尚無 `main`，因此未開立本次 PR。下一步由專案擁有者決定是否以應用程式基準提交建立 `main`，並以其審查管理文件。接手時可執行 `git ls-remote --symref origin HEAD refs/heads/main refs/heads/codex/project-handoff` 核對。
 - 下一階段建議在 iPad Safari 及實際視訊分享環境走查操作，確認 PNG 下載和大型觸控目標。依走查結果再決定要納入的回歸測試。
 
 ## 安裝與驗證
