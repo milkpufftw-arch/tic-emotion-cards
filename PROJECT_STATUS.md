@@ -4,11 +4,13 @@
 | --- | --- |
 | 專案 | SIGNAL FM，包含原有 60 張牌卡的黑膠唱片風互動網頁 |
 | 儲存庫 | [milkpufftw-arch/tic-emotion-cards](https://github.com/milkpufftw-arch/tic-emotion-cards) |
-| 審查分支 | `codex/signal-fm` 是在 Taste 改版分支上接續開發的版本，目標分支為 `main`。 |
+| 審查分支 | SIGNAL FM 已由 [PR #2](https://github.com/milkpufftw-arch/tic-emotion-cards/pull/2) 合併至 `main`。封面載入更新在 `codex/cover-illustrations` 分支。 |
 | 套件版本 | `package.json` 為 1.0.0 |
 | 更新日期 | 2026-11-28（台灣時間） |
 
 ## 本次完成
+
+- 首頁四色專輯及 60 張牌卡可依檔名從 `public/covers/` 載入 JPG。缺檔或解碼失敗時會使用幾何封面，可分批新增插畫。
 
 - 改版為 SIGNAL FM。移除側邊導覽，改用頂部膠囊分頁及常駐底部環境音播放列。沿用 60 張牌卡原文及四色分區。
 - 保留今日氛圍、單曲時間軸、切歌快選與我的急救歌單，並套用深色介面至安全暫停、計時器、方塊呼吸及感官清單。
@@ -24,6 +26,8 @@
 - YouTube 是有效歌曲連結的選用功能。影片本身的地區、年齡、嵌入限制和裝置政策可能影響播放，因此另提供原始連結。應用程式無需資料庫、後端或環境變數。
 
 ## 安裝與驗證
+
+- 封面更新已通過正式建置及 Chromium 測試，涵蓋 64 個檔名、有效 JPG、缺檔、損壞圖片和網路載入失敗，以及翻面、單張與收藏海報匯出。圖檔放置方式見 [README](README.md#加入自製封面)。
 
 - Node.js 24、npm 11，執行 `npm ci`、`npm run build`。開發使用 `npm run dev`。
 - 建議使用虛構資料測試三種音軌、切換與暫停、五個分頁、各類牌卡翻面與工具、三類 PNG、剪貼簿、四首歌的增刪和重置。
