@@ -26,7 +26,7 @@
 ## 進行中與待辦
 
 - 目前沒有進行中的功能開發。原有應用程式已保存為基準提交 `fc9b09b306e19dfefc94e2935bdf5d19054e26af`，管理文件另行提交在同一分支。
-- 遠端尚無 `main`，因此未開立本次 PR。下一步由專案擁有者決定是否以應用程式基準提交建立 `main`，並以其審查管理文件。接手時可執行 `git ls-remote --symref origin HEAD refs/heads/main refs/heads/codex/project-handoff` 核對。
+- 遠端 `main` 已依專案擁有者確認，以應用程式基準提交建立。管理文件由 `codex/project-handoff` 提交審查，待專案擁有者確認後合併。用 [GitHub 分支比較](https://github.com/milkpufftw-arch/tic-emotion-cards/compare/main...codex/project-handoff) 查看差異，以 `git ls-remote --symref origin HEAD refs/heads/main refs/heads/codex/project-handoff` 核對分支。
 - 下一階段建議在 iPad Safari 及實際視訊分享環境走查操作，確認 PNG 下載和大型觸控目標。依走查結果再決定要納入的回歸測試。
 
 ## 安裝與驗證
