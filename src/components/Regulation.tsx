@@ -20,8 +20,8 @@ function Breathing() {
     </div>
     <ol className="breathing-steps" aria-label="方塊呼吸步驟">{phases.map((label, index) => <li key={index} aria-current={timer.running && phase === index ? 'step' : undefined}>{label} 4 秒</li>)}</ol>
     <div className="action-row">
-      <button className="primary" onClick={timer.start} disabled={timer.running}><Play size={17} /> 開始一輪</button>
-      <button className="secondary" onClick={timer.reset}><RotateCcw size={16} /> 重置</button>
+      <button className="primary btn" onClick={timer.start} disabled={timer.running}><Play size={17} /> 開始一輪</button>
+      <button className="secondary btn" onClick={timer.reset}><RotateCcw size={16} /> 重置</button>
     </div>
   </div>
 }
@@ -59,6 +59,6 @@ export function SafePause({ onClose }: { onClose: () => void }) {
     <p>不用解釋原因，你現在很安全。我們先休息一下。</p>
     <div className="timer-number" aria-label={`剩餘 ${timer.remaining} 秒`}>{clock(timer.remaining)}</div>
     <p role="status">{timer.remaining === 0 ? '五分鐘到了。你可以照自己的步調回來。' : '你可以在準備好時回來。'}</p>
-    <button className="primary" onClick={onClose}>我準備好回來了</button>
+    <button className="primary btn" onClick={onClose}>我準備好回來了</button>
   </Dialog>
 }

@@ -4,7 +4,7 @@
 
 ## 會談模式
 
-- **四色電量報到**。選擇目前的電量、標記身體感覺與強度，或從紅、黃、藍區推薦的工具中挑一項練習。
+- **四色電量報到**。在首頁即可點選四色牌面。選擇身體雷達卡後，說明和強度滑桿會出現在牌卡列表上方。紅、黃、藍區會顯示對應的調節工具。
 - **慢動作時間軸排牌板**。可記錄事件、安排身體及情緒卡、調整情緒強度並翻看保護功能，再加入調節工具。
 - **30 秒直覺分類遊戲**。從情緒牌或調節牌選一組，使用點擊或左、下、右方向鍵分類。結果頁保留最常發生或最有用的牌。
 - **專屬四色急救包**。每區可挑選調節牌並寫下自訂方法，預覽後可下載直式 PNG。
@@ -31,7 +31,7 @@ npm run preview
 
 ## 資料與架構
 
-牌卡定義在 `src/data/cards.ts`，互動零件位於 `src/components/`，四種模式位於 `src/modes/`。React 與 TypeScript 負責互動，Vite 負責建置，Lucide React 提供圖示，html2canvas 於瀏覽器產生 PNG，Noto Sans TC 隨網站資源提供。
+牌卡定義在 `src/data/cards.ts`，互動零件位於 `src/components/`，四種模式位於 `src/modes/`。React 與 TypeScript 負責互動，Vite 負責建置，Lucide React 提供圖示，html2canvas 於瀏覽器產生 PNG，Noto Sans TC 隨網站資源提供。按鈕微動態使用 Taste Skill 的本地樣式，授權見 [Taste Skill MIT License](public/taste/LICENSE)。
 
 會談輸入與選擇保留在目前頁面的記憶體。使用「清除紀錄」或重新整理即可清除。手動下載的 PNG 存於裝置，需由使用者另行管理。專案無需環境變數、後端、資料庫或外部 API。
 

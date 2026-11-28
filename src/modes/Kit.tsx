@@ -51,7 +51,6 @@ export function Kit() {
 
   return <>
     <header className="intro simple-intro kit-intro">
-      <div className="eyebrow"><span /> 帶走有用的方法</div>
       <h1>專屬四色急救包</h1>
       <p>每個顏色可以放 1–2 張工具卡，也可以寫下自己的方法。</p>
     </header>
@@ -70,7 +69,7 @@ export function Kit() {
       })}
     </div>
     <div className="export-actions">
-      <button className="primary" disabled={!hasContent} onClick={() => { setError(''); setPreview(true) }}><FileImage size={19} /> 預覽並匯出我的急救包</button>
+      <button className="primary btn" disabled={!hasContent} onClick={() => { setError(''); setPreview(true) }}><FileImage size={19} /> 預覽並匯出我的急救包</button>
       <p>PNG 圖片只會下載至目前裝置。</p>
     </div>
     {preview && <Dialog title="預覽我的急救包" onClose={() => { if (!exporting) setPreview(false) }}>
@@ -88,7 +87,7 @@ export function Kit() {
         })}
       </div>
       {error && <p role="alert">{error}</p>}
-      <div className="dialog-actions"><button className="primary" onClick={exportImage} disabled={exporting}><Download size={18} /> {exporting ? '正在產生圖片…' : '下載 PNG 圖片'}</button></div>
+      <div className="dialog-actions"><button className="primary btn" onClick={exportImage} disabled={exporting}><Download size={18} /> {exporting ? '正在產生圖片…' : '下載 PNG 圖片'}</button></div>
     </Dialog>}
   </>
 }

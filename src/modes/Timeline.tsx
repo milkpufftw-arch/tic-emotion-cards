@@ -37,7 +37,6 @@ export function Timeline({ onTool }: { onTool: (card: Card) => void }) {
 
   return <>
     <header className="intro simple-intro">
-      <div className="eyebrow"><span /> 事件探索</div>
       <h1>慢動作時間軸排牌板</h1>
       <p>把事情拆成幾站，想從哪裡開始都可以。</p>
     </header>
@@ -49,9 +48,9 @@ export function Timeline({ onTool }: { onTool: (card: Card) => void }) {
         return <section className="panel timeline-step" key={step.title}>
           <div className="step-top"><span>0{index + 1}</span>{index < steps.length - 1 && <ArrowRight size={17} aria-hidden="true" />}</div>
           <h2>{step.title}</h2>
-          <p>{step.subtitle}</p>
+          <p>{group === null ? <label htmlFor="timeline-event">{step.subtitle}</label> : step.subtitle}</p>
 
-          {group === null ? <textarea aria-label="觸發事件" placeholder="例如：老師當眾罵我" rows={5} value={event} onChange={change => setEvent(change.target.value)} />
+          {group === null ? <textarea id="timeline-event" placeholder="例如：老師當眾罵我" rows={5} value={event} onChange={change => setEvent(change.target.value)} />
             : <div className="step-content">
               {items.map(card => <article key={card.id} className={`step-card zone-${card.color}`}>
                 <button className="icon-button remove-card" aria-label={'移除 ' + card.title} onClick={() => toggle(group, card.id)}><X size={16} /></button>
@@ -61,7 +60,7 @@ export function Timeline({ onTool }: { onTool: (card: Card) => void }) {
                 </> : group === 'tool' ? <ToolRow card={card} onClick={() => onTool(card)} />
                   : <div className="body-detail"><CardCode card={card} /><strong>{card.title}</strong><p>{card.description}</p></div>}
               </article>)}
-              <button className="secondary pick-button" onClick={() => { setZone('red'); setPicker(group) }}><Plus size={17} />{pickerTitles[group]}</button>
+              <button className="secondary btn pick-button" onClick={() => { setZone('red'); setPicker(group) }}><Plus size={17} />{pickerTitles[group]}</button>
             </div>}
         </section>
       })}
@@ -72,7 +71,7 @@ export function Timeline({ onTool }: { onTool: (card: Card) => void }) {
       <div className="picker-grid">
         {available.map(card => <CardChoice key={card.id} card={card} selected={chosen[picker].includes(card.id)} disabled={chosen[picker].length >= 2 && !chosen[picker].includes(card.id)} onClick={() => toggle(picker, card.id)} />)}
       </div>
-      <div className="dialog-actions"><button className="primary" onClick={() => setPicker(null)}>完成選擇</button></div>
+      <div className="dialog-actions"><button className="primary btn" onClick={() => setPicker(null)}>完成選擇</button></div>
     </Dialog>}
   </>
 }

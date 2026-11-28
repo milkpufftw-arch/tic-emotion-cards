@@ -26,6 +26,10 @@ export default function App() {
   const emergencyHeading = useRef<HTMLHeadingElement>(null)
 
   useEffect(() => {
+    document.documentElement.dataset.motion = reduced ? 'off' : ''
+  }, [reduced])
+
+  useEffect(() => {
     if (!cleared) return
     const timeout = window.setTimeout(() => setCleared(false), 3200)
     return () => window.clearTimeout(timeout)
@@ -58,8 +62,8 @@ export default function App() {
     <a className="skip-link" href="#main">跳到會談內容</a>
     <header className="app-header">
       <button className="brand" onClick={() => selectMode(0)} aria-label="情緒牌卡，回到四色電量報到">
-        <span className="brand-mark" aria-hidden="true"><Layers2 size={24} strokeWidth={1.7} /></span>
-        <span><strong>情緒牌卡</strong><small>一對一會談工具</small></span>
+        <img className="brand-mark" src={`${import.meta.env.BASE_URL}favicon.png`} alt="" width={42} height={42} />
+        <strong>情緒牌卡</strong>
       </button>
       <div className="header-actions">
         <div className="header-emergency" role="group" aria-label="緊急介入">
@@ -69,27 +73,27 @@ export default function App() {
         </div>
         <button className="motion-button" type="button" role="switch" aria-checked={reduced} onClick={() => setReduced(!reduced)}><span className="switch-track" aria-hidden="true" />減少動態</button>
         <button className="clear-button" onClick={clear}><Trash2 size={17} aria-hidden="true" /> 清除紀錄</button>
-        <button className="pause-button" onClick={() => setPaused(true)}><CirclePause size={19} aria-hidden="true" /> 安全暫停 5 分鐘</button>
+        <button className="pause-button btn" onClick={() => setPaused(true)}><CirclePause size={19} aria-hidden="true" /> 安全暫停 5 分鐘</button>
       </div>
     </header>
     <div className="workspace">
       <aside className="sidebar">
         <div className="nav-group">
-          <h2>會談模式</h2>
+          <p className="nav-label">會談模式</p>
           <nav aria-label="會談模式">
             {modes.map(({ short, label, icon: Icon }, index) => <button className="nav-button" key={label} aria-current={!emergency && mode === index ? 'page' : undefined} aria-label={label} onClick={() => selectMode(index)}>
               <Icon size={19} strokeWidth={1.75} aria-hidden="true" /><span>{short}</span>
-              {!emergency && mode === index && <span className="nav-active-dot" aria-hidden="true" />}
+              {!emergency && mode === index && <span className="nav-indicator" aria-hidden="true" />}
             </button>)}
           </nav>
         </div>
         <div className="privacy-note">
-          <span aria-hidden="true"><LockKeyhole size={16} /></span><div><strong>本次會談僅存在此頁</strong><small>重新整理或關閉即可清除</small></div>
+          <span aria-hidden="true"><LockKeyhole size={16} /></span><div><strong>會談只存在此頁</strong><small>重新整理即可清除</small></div>
         </div>
       </aside>
-      <main id="main" tabIndex={-1}>
+      <main id="main" className="wrap" tabIndex={-1}>
         {emergency && <section className={`emergency-view zone-${emergency}`}>
-          <button className="secondary back-button" onClick={() => { setEmergency(null); document.getElementById('main')?.focus() }}><ArrowLeft size={17} /> 返回會談</button>
+          <button className="secondary btn back-button" onClick={() => { setEmergency(null); document.getElementById('main')?.focus() }}><ArrowLeft size={17} /> 返回會談</button>
           <header className="intro simple-intro emergency-intro">
             <div className="eyebrow"><span aria-hidden="true">{palette[emergency].symbol}</span> 緊急介入</div>
             <h1 ref={emergencyHeading} tabIndex={-1}>{palette[emergency].name}調節工具</h1>

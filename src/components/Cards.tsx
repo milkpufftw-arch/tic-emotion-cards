@@ -15,7 +15,7 @@ export function Strength({ title, value, onChange }: { title: string; value: num
 
 export function CardChoice({ card, selected, disabled, onClick }: { card: Card; selected: boolean; disabled: boolean; onClick: () => void }) {
   return <button type="button" className={`card-choice zone-${card.color}`} aria-pressed={selected} disabled={disabled} onClick={onClick}>
-    <span className="choice-top"><CardCode card={card} />{selected ? <Check size={17} /> : <Plus size={16} />}</span>
+    <span className="choice-top"><CardCode card={card} />{selected ? <Check size={20} /> : <Plus size={20} />}</span>
     <strong>{card.title}</strong>
   </button>
 }
@@ -50,6 +50,6 @@ export function FlipCard({ card, flipped, onFlip }: { card: Card; flipped: boole
 export function SectionHeading({ icon, title, description }: { icon: ReactNode; title: string; description: string }) {
   return <div className="section-heading">
     <span className="section-icon" aria-hidden="true">{icon}</span>
-    <div><h2>{title}</h2><p>{description}</p></div>
+    <div><h2>{title}</h2>{description && <p>{description}</p>}</div>
   </div>
 }
