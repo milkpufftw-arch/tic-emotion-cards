@@ -1,3 +1,23 @@
 node_modules/
 dist/
 *.local
+
+# 本機環境設定與憑證
+.env
+.env.*
+!.env.example
+.npmrc
+*.key
+*.pem
+*.p12
+*.pfx
+*.jks
+secrets/
+private/
+
+# 會談及驗證檔案
+case-data/
+session-exports/
+我的四色急救包*.png
+playwright-report/
+test-results/
