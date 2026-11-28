@@ -2,42 +2,32 @@
 
 | 項目 | 內容 |
 | --- | --- |
-| 專案 | 創傷知情情緒牌卡（60 張），供社工與青少年進行一對一會談 |
-| GitHub Repository | [milkpufftw-arch/tic-emotion-cards](https://github.com/milkpufftw-arch/tic-emotion-cards) |
-| 遠端保存 | 已保存於 `codex/project-handoff`。首次推送後，GitHub 的預設分支指向該分支。 |
-| 目前版本 | `package.json` 為 1.0.0。版本號供程式與建置辨識 |
-| 最近更新 | 2026-11-28（台灣時間） |
-| 最近重要成果 | 完成 60 張牌卡與四種會談模式，建立開發、驗證與跨環境交接規範 |
+| 專案 | SIGNAL FM，包含原有 60 張牌卡的黑膠唱片風互動網頁 |
+| 儲存庫 | [milkpufftw-arch/tic-emotion-cards](https://github.com/milkpufftw-arch/tic-emotion-cards) |
+| 審查分支 | `codex/signal-fm` 是在 Taste 改版分支上接續開發的版本，目標分支為 `main`。 |
+| 套件版本 | `package.json` 為 1.0.0 |
+| 更新日期 | 2026-11-28（台灣時間） |
 
-## 架構與串接
+## 本次完成
 
-- `src/App.tsx` 管理會談模式、介入、安全暫停與清除。模式切換保留當次會談狀態，清除會重新初始化各模式。
-- `src/data/cards.ts` 保存牌卡資料及分區。 `src/components/` 保存共用牌卡、對話框、計時與調節互動。 `src/modes/` 實作四色報到、事件時間軸、分類與急救包。
-- 使用 React、TypeScript、Vite、CSS、Lucide React、html2canvas 及本地 Noto Sans TC。套件安裝使用 npm，`package-lock.json` 鎖定依賴。
-- 無應用程式外部服務、API、資料庫或環境變數。會談資料存在頁面記憶體，PNG 在本機產生並由使用者下載。
+- 改版為 SIGNAL FM。移除側邊導覽，改用頂部膠囊分頁及常駐底部環境音播放列。沿用 60 張牌卡原文及四色分區。
+- 保留今日氛圍、單曲時間軸、切歌快選與我的急救歌單，並套用深色介面至安全暫停、計時器、方塊呼吸及感官清單。
+- 加入原生 Web Audio API 合成褐噪音、雨聲及海浪。首次播放由使用者啟動，初始音量設定 25%。休息遮罩有獨立播放控制。
+- 加入 YouTube 隱私增強模式的單一預覽播放器、四首歌曲上限、分類、刪除及海報中的連結文字。
+- 新增唱片牆、分類與逐批顯示、60 張唱片正反面、收藏、單張 PNG、收藏筆記、精選歌單 PNG 及 Markdown 紀錄。
+- 清空重置會關閉音訊、取消未下載的匯出動作並清除頁面資料。
 
-## 已完成
+## 主要模組與注意事項
 
-- 16 張身體雷達、24 張情緒狀態及 20 張調節工具牌。
-- 四色電量報到、含 3D 翻牌的慢動作時間軸、方向鍵與按鈕分類、四色急救包預覽及 PNG 下載。
-- 全域紅／藍區緊急介入、5 分鐘安全暫停、減少動態及一鍵清除。
-- 10／30 秒計時器、感官掃描清單、4 秒 × 4 階段的方塊呼吸。
-
-## 進行中與待辦
-
-- 目前沒有進行中的功能開發。原有應用程式已保存為基準提交 `fc9b09b306e19dfefc94e2935bdf5d19054e26af`，管理文件另行提交在同一分支。
-- 遠端 `main` 已依專案擁有者確認，以應用程式基準提交建立。管理文件由 `codex/project-handoff` 提交審查，待專案擁有者確認後合併。用 [GitHub 分支比較](https://github.com/milkpufftw-arch/tic-emotion-cards/compare/main...codex/project-handoff) 查看差異，以 `git ls-remote --symref origin HEAD refs/heads/main refs/heads/codex/project-handoff` 核對分支。
-- 下一階段建議在 iPad Safari 及實際視訊分享環境走查操作，確認 PNG 下載和大型觸控目標。依走查結果再決定要納入的回歸測試。
+- `src/App.tsx` 保存跨分頁選擇、收藏與重置流程，`src/lib/ambient.ts` 管理即時音訊。 `src/lib/download.tsx` 管理 PNG 與剪貼簿操作。
+- `src/data/cards.ts` 是牌卡資料來源，`src/modes/` 實作五個分頁，`src/components/` 管理卡片、收藏面板、計時工具與播放列。
+- YouTube 是有效歌曲連結的選用功能。影片本身的地區、年齡、嵌入限制和裝置政策可能影響播放，因此另提供原始連結。應用程式無需資料庫、後端或環境變數。
 
 ## 安裝與驗證
 
-1. Node.js 24、npm 11。已驗證版本為 Node.js 24.22.3、npm 11.19.1。
-2. 在專案根目錄執行 `npm ci` 和 `npm run build`。開發使用 `npm run dev`，正式輸出預覽使用 `npm run preview`。
-3. 使用虛構輸入逐一檢查四種模式。確認紅／藍區各顯示 5 張工具牌、安全暫停可提前返回、計時器可開始及重置、感官清單可勾選、減少動態仍可讀到呼吸步驟。完成預覽和 PNG 下載後，清除會談並重新進入各模式檢查選擇和輸入皆已清空。
-4. 初版曾在 Chromium 操作驗證上述主要流程，並檢查 1440、1024、768、390 和 320 像素寬的畫面。回歸流程目前未納入儲存庫自動化測試。
+- Node.js 24、npm 11，執行 `npm ci`、`npm run build`。開發使用 `npm run dev`。
+- 建議使用虛構資料測試三種音軌、切換與暫停、五個分頁、各類牌卡翻面與工具、三類 PNG、剪貼簿、四首歌的增刪和重置。
+- Chromium 回歸涵蓋所有分頁、五種尺寸、環境音輸出及重置、三種 PNG、剪貼簿、YouTube 連結解析與嵌入請求。另驗證 60 張牌皆能翻面、完整收藏歌單能匯出，並檢查 13 種視窗寬度的導覽列。雲端網路對 YouTube 回傳 403，嵌入以測試回應驗證，實際影片播放尚待正式網址檢查。
+- 尚需在實體 iPad Safari 確認播放與 PNG 下載。本專案建置產物位於 `dist/`，目前尚無正式網站網址。
 
-## 限制與部署
-
-- 尚未驗證實體 iPad Safari 及遠距視訊分享。瀏覽器下載的檔案須由使用者管理，清除會談不會刪除裝置上的 PNG。
-- 建置產物為 `dist/`，可交由靜態網站服務。現階段無部署設定及正式網站網址。
-- 在新對話接手時，先讀取 [AGENTS.md](AGENTS.md) 與 [README.md](README.md)，核對 GitHub 分支與提交，再重跑適用的驗證。
+前一版的 [Taste 視覺審查與效能紀錄](https://github.com/milkpufftw-arch/tic-emotion-cards/blob/6fedcc053ca15b6a27c933ea24864785c225286e/PROJECT_STATUS.md) 可供比對。

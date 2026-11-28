@@ -1,62 +1,61 @@
 import { useState } from 'react'
-import { Activity, BatteryMedium, Check, ChevronRight, ScanLine, Sparkles } from 'lucide-react'
+import { ArrowDown, AudioLines, Check, SlidersHorizontal } from 'lucide-react'
 import { bodyCards, palette, toolsFor, type Card, type Zone, zones } from '../data/cards'
-import { CardChoice, SectionHeading, Strength, ToolRow } from '../components/Cards'
+import { CardChoice, CoverArt, SectionHeading, Strength, ToolCard } from '../components/Cards'
 
-export function CheckIn({ onTool }: { onTool: (card: Card) => void }) {
-  const [zone, setZone] = useState<Zone | null>(null)
-  const [selected, setSelected] = useState<number[]>([])
+export function CheckIn({ zone, onZone, selected, onSelect, onTool }: {
+  zone: Zone | null
+  onZone: (zone: Zone) => void
+  selected: number[]
+  onSelect: (ids: number[]) => void
+  onTool: (card: Card) => void
+}) {
   const [strength, setStrength] = useState(3)
+  const mix = zone && zone !== 'green' ? toolsFor(zone) : []
 
   return <>
-    <header className="intro check-in-intro">
-      <div className="hero-content">
-        <div className="eyebrow"><span /> 會談開場</div>
-        <h1>四色電量報到</h1>
-        <p>現在的你，電量大概在哪裡？<br />選一個接近的顏色，照自己的步調來就好。</p>
+    <section className={`studio zone-${zone ?? 'green'}`} aria-labelledby="studio-title">
+      <div className="studio-copy">
+        <p className="studio-label"><span aria-hidden="true" /> SIGNAL FM</p>
+        <h1 id="studio-title">今日氛圍<span aria-hidden="true">.</span></h1>
+        <p>現在的你，聽起來像什麼？<br />挑一張接近的專輯，也可以先留白。</p>
+        <a className="studio-link" href="#atmospheres"><ArrowDown size={17} aria-hidden="true" /> 選擇氛圍</a>
       </div>
-      <div className="hero-art" aria-hidden="true">
-        <div className="art-grid" /><div className="art-orbit" /><div className="art-orbit art-orbit-inner" />
-        <div className="art-battery"><BatteryMedium size={48} strokeWidth={1.45} /></div>
-        <span className="art-marker art-red">▲</span><span className="art-marker art-yellow">◆</span><span className="art-marker art-blue">▼</span><span className="art-marker art-green">●</span>
+      <div className="studio-art" aria-hidden="true">
+        <span className="vinyl"><span className="vinyl-label"><span>SIGNAL</span><i /><span>FM</span></span></span>
       </div>
-    </header>
-
-    <section className="zone-section" aria-label="現在的電量">
-      <SectionHeading icon={<Activity size={19} />} title="選擇現在的電量" description="哪一個最接近你現在的感覺？" />
+    </section>
+    <section id="atmospheres" className="shelf" aria-labelledby="atmosphere-title">
+      <div className="shelf-heading"><h2 id="atmosphere-title">挑一張氛圍專輯</h2><p>四種頻道，照你的步調</p></div>
       <div className="zone-grid">
-        {zones.map(color => {
+        {zones.map((color, index) => {
           const item = palette[color]
-          return <button key={color} className={`zone-tile zone-${color}`} aria-pressed={zone === color} onClick={() => setZone(color)}>
-            <span className="zone-tile-top"><span className="zone-symbol" aria-hidden="true">{item.symbol}</span>{zone === color ? <Check size={17} /> : <ChevronRight size={16} />}</span>
-            <span className="zone-tile-label">{item.label}</span>
-            <strong>{item.metaphor}</strong>
-            <span className="zone-hint">{item.hint}</span>
+          return <button type="button" key={color} className={`zone-album zone-${color}`} aria-pressed={zone === color} onClick={() => onZone(color)}>
+            <CoverArt color={color} variant={index} />
+            <span className="zone-tag"><span aria-hidden="true">{item.symbol}</span> {item.name}</span>
+            <span className="zone-select-mark" aria-hidden="true">{zone === color && <Check size={17} />}</span>
+            <span className="zone-caption"><strong>{item.metaphor}</strong><small>{item.hint}</small></span>
           </button>
         })}
       </div>
     </section>
-
-    <div className="check-in-lower">
-      <section className="panel body-panel">
-        <SectionHeading icon={<ScanLine size={19} />} title="身體雷達" description="選 1–2 張最像現在的身體感覺，也可以先留白。" />
-        <div className="body-grid">
-          {bodyCards.map(card => <CardChoice key={card.id} card={card} selected={selected.includes(card.id)} disabled={selected.length === 2 && !selected.includes(card.id)} onClick={() => {
-            setSelected(current => current.includes(card.id) ? current.filter(id => id !== card.id) : [...current, card.id])
-          }} />)}
-        </div>
-        {selected.length > 0 && <div className="check-in-details">
-          {bodyCards.filter(card => selected.includes(card.id)).map(card => <p key={card.id}><strong>{card.title}</strong> {card.description}</p>)}
-          <Strength title="目前身體感覺" value={strength} onChange={setStrength} />
-        </div>}
-      </section>
-      <section className="panel recommendation">
-        <SectionHeading icon={<Sparkles size={19} />} title="調節工具" description={zone && zone !== 'green' ? `可以從${palette[zone].name}的工具裡，挑一項試試看。` : '給自己一點空間。'} />
-        {zone && zone !== 'green' ? <div className="tool-list">{toolsFor(zone).map(card => <ToolRow key={card.id} card={card} onClick={() => onTool(card)} />)}</div>
-          : <div className="empty-state"><span className="empty-icon" aria-hidden="true"><Sparkles size={22} /></span>
-            <p>{zone === 'green' ? '現在的步調剛剛好，可以在這裡多待一會兒。' : '選擇紅、黃或藍區後，這裡會顯示可以試試看的工具。'}</p>
-          </div>}
-      </section>
-    </div>
+    <section className="shelf" aria-label="混音調節鈕">
+      <SectionHeading icon={<SlidersHorizontal size={21} />} title="混音調節鈕" description="選一個現在願意試試看的方法。" />
+      {mix.length ? <div className="tool-grid">{mix.map(card => <ToolCard key={card.id} card={card} onClick={() => onTool(card)} />)}</div>
+        : <p className="empty-state">{zone === 'green' ? '可以照現在的節奏，繼續聽一會兒。' : '選擇紅、黃或藍區後，這裡會出現同頻的工具。'}</p>}
+    </section>
+    <section className="shelf body-panel" aria-label="身體訊號音軌">
+      <div className="section-bar">
+        <SectionHeading icon={<AudioLines size={21} />} title="身體訊號音軌" description="挑 1–2 個現在最明顯的感覺。" />
+        <span className="selection-count" role="status">已選 {selected.length} / 2</span>
+      </div>
+      {selected.length > 0 && <div className="check-in-details">
+        {bodyCards.filter(card => selected.includes(card.id)).map(card => <p key={card.id}><strong>{card.title}</strong> {card.description}</p>)}
+        <Strength title="身體訊號" value={strength} onChange={setStrength} />
+      </div>}
+      <div className="body-grid">{bodyCards.map(card => <CardChoice key={card.id} card={card} selected={selected.includes(card.id)} disabled={selected.length === 2 && !selected.includes(card.id)} onClick={() => {
+        onSelect(selected.includes(card.id) ? selected.filter(id => id !== card.id) : [...selected, card.id])
+      }} />)}</div>
+    </section>
   </>
 }

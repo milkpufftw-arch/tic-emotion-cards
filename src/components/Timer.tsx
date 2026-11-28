@@ -42,8 +42,8 @@ export function Countdown({ duration }: { duration: number }) {
     <progress value={duration - timer.remaining} max={duration} aria-label="計時進度" />
     <p className="timer-feedback" role="status">{timer.remaining === 0 ? '時間到了，可以休息一下。' : ''}</p>
     <div className="action-row">
-      <button className="primary" disabled={timer.running} onClick={timer.start}><Play size={17} /> 開始</button>
-      <button className="secondary" onClick={timer.reset}><RotateCcw size={16} /> 重置</button>
+      <button className="primary btn" disabled={timer.running} onClick={timer.start}><Play size={17} /> 開始</button>
+      <button className="secondary btn" onClick={timer.reset}><RotateCcw size={16} /> 重置</button>
     </div>
   </div>
 }
