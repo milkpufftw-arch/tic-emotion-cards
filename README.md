@@ -2,6 +2,8 @@
 
 SIGNAL FM 是一個繁體中文、黑膠唱片風格的互動工具。60 張唱片保留原有的身體感覺、情緒與調節內容。打開網站即可選牌，環境音會等到使用者按下播放才開始。
 
+[開啟正式網站](https://milkpufftw-arch.github.io/tic-emotion-cards/) · [閱讀網站介紹與使用手冊](USER_GUIDE.md) · [下載使用手冊 PDF](docs/SIGNAL-FM-USER-GUIDE.pdf)
+
 ## 操作方式
 
 | 分頁 | 可以做什麼 |
