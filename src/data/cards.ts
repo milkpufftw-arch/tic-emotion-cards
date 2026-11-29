@@ -21,7 +21,7 @@ export const palette = {
 } satisfies Record<Color, object>
 
 export const cards: Card[] = [
-  { id: 1, category: "body", color: "neutral", title: "心跳像在打鼓", description: "身體正在加速供血，準備幫你應對挑戰或危險。這通常代表能量正在往黃區或紅區爬升。" },
+  { id: 1, category: "body", color: "neutral", title: "心跳像在打鼓", description: "心跳好像快了一點。這比較像緊張、期待、剛動過，還是別的感覺？" },
   { id: 2, category: "body", color: "neutral", title: "胸口緊緊的、悶悶的", description: "這裡好像壓著一塊石頭。可能是有很多話說不出口，或是覺得現在的環境不太安全。" },
   { id: 3, category: "body", color: "neutral", title: "牙關緊咬、握緊拳頭", description: "身體正在幫你「撐住」或準備反擊。試著感覺一下，這份力氣是在保護你免受什麼傷害？" },
   { id: 4, category: "body", color: "neutral", title: "全身發熱、快冒煙", description: "系統溫度過高了！這不是你的錯，而是大腦偵測到不公平、被侵犯，或資訊量爆表。" },
@@ -84,6 +84,15 @@ export const cards: Card[] = [
 ]
 
 export const bodyCards = cards.filter(card => card.category === 'body')
+export const checkInBodyCards: Card[] = [
+  ...bodyCards,
+  { id: 61, category: 'body', color: 'neutral', title: '腳底貼著地板', description: '你注意到腳底碰到地面的感覺了嗎？也許是鞋底的厚度，或重量落在腳上的感覺。' },
+  { id: 62, category: 'body', color: 'neutral', title: '嘴巴乾，想喝水', description: '嘴唇、舌頭或喉嚨有一點乾。想先喝口水，也可以。' },
+  { id: 63, category: 'body', color: 'neutral', title: '肩膀慢慢鬆下來', description: '肩膀垂下來，手也鬆了一點。你是什麼時候注意到這個變化的？' },
+  { id: 64, category: 'body', color: 'neutral', title: '身體暖暖的', description: '暖意可能在手掌、背上，或身體的其他地方。你在哪裡感覺到呢？' },
+  { id: 65, category: 'body', color: 'neutral', title: '想站起來伸個懶腰', description: '身體有點想動，想找個舒服的角度伸一伸。也可以坐著動動肩膀。' },
+  { id: 66, category: 'body', color: 'neutral', title: '心跳快一點，有點期待', description: '等朋友出現、想聽的歌快開始時，心跳也可能快一點。你現在有點期待什麼呢？' },
+]
 export const emotionCards = cards.filter(card => card.category === 'emotion')
 export const toolCards = cards.filter(card => card.category === 'tool')
 export const toolsFor = (zone: Zone) => toolCards.filter(card => card.color === zone)
