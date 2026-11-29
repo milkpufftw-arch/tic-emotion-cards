@@ -11,7 +11,7 @@ import { SortGame } from './modes/SortGame'
 import { Kit } from './modes/Kit'
 import { Wall } from './modes/Wall'
 import { useAmbientAudio } from './lib/ambient'
-import { downloadPoster } from './lib/download'
+import { renderPoster, startPosterDownload, type PosterDownload } from './lib/download'
 import { LibraryContext, type Favorite } from './lib/library'
 
 const modes = ['今日氛圍', '單曲時間軸', '切歌快選', '我的急救歌單', '唱片牆 (60)']
@@ -31,6 +31,7 @@ export default function App() {
   const [drawer, setDrawer] = useState(false)
   const [notice, setNotice] = useState('')
   const [exporting, setExporting] = useState(false)
+  const [posterDownload, setPosterDownload] = useState<PosterDownload | null>(null)
   const exportJob = useRef<AbortController | null>(null)
   const emergencyHeading = useRef<HTMLHeadingElement>(null)
   const audio = useAmbientAudio()
@@ -44,6 +45,10 @@ export default function App() {
   useEffect(() => {
     if (emergency) emergencyHeading.current?.focus()
   }, [emergency])
+
+  useEffect(() => {
+    if (posterDownload) return () => URL.revokeObjectURL(posterDownload.url)
+  }, [posterDownload])
 
   function selectMode(index: number) {
     setMode(index)
@@ -68,12 +73,21 @@ export default function App() {
     exportJob.current = job
     setExporting(true)
     setNotice('')
+    setPosterDownload(null)
+    const timeout = window.setTimeout(() => job.abort(), 20_000)
     try {
-      await downloadPoster(content, filename, job.signal)
-      if (!job.signal.aborted) setNotice('PNG 已準備下載')
+      const blob = await renderPoster(content, job.signal)
+      job.signal.throwIfAborted()
+      const download = { url: URL.createObjectURL(blob), filename }
+      setPosterDownload(download)
+      startPosterDownload(download)
+      setNotice('PNG 已準備下載')
     } catch {
-      if (!job.signal.aborted) setNotice('圖片暫時無法匯出，請再試一次。')
+      if (exportJob.current === job) {
+        setNotice(job.signal.aborted ? '圖片產生時間過長，請再試一次。' : '圖片暫時無法匯出，請再試一次。')
+      }
     } finally {
+      window.clearTimeout(timeout)
       if (exportJob.current === job) {
         exportJob.current = null
         setExporting(false)
@@ -85,6 +99,7 @@ export default function App() {
     exportJob.current?.abort()
     exportJob.current = null
     setExporting(false)
+    setPosterDownload(null)
     audio.reset()
     setSession(current => current + 1)
     setZone(null)
@@ -98,7 +113,7 @@ export default function App() {
     setNotice('已清空本頁的選擇、歌單與筆記')
   }
 
-  return <LibraryContext.Provider value={{ favorites, toggleFavorite, exportPoster: (content, name) => { void exportPoster(content, name) }, exporting, exportNotice: notice }}>
+  return <LibraryContext.Provider value={{ favorites, toggleFavorite, exportPoster: (content, name) => { void exportPoster(content, name) }, exporting, exportNotice: notice, posterDownload }}>
     <div className={`app${reduced ? ' reduce-motion' : ''}`}>
       <a className="skip-link" href="#main">跳到主要內容</a>
       <header className="app-header">

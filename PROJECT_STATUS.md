@@ -4,12 +4,14 @@
 | --- | --- |
 | 專案 | SIGNAL FM，包含原有 60 張牌卡的黑膠唱片風互動網頁 |
 | 儲存庫 | [milkpufftw-arch/tic-emotion-cards](https://github.com/milkpufftw-arch/tic-emotion-cards) |
-| 審查分支 | SIGNAL FM 改版、封面載入與使用者提供的照片已由 [PR #2](https://github.com/milkpufftw-arch/tic-emotion-cards/pull/2)、[PR #3](https://github.com/milkpufftw-arch/tic-emotion-cards/pull/3) 及 [PR #4](https://github.com/milkpufftw-arch/tic-emotion-cards/pull/4) 合併至 `main`。TRACK 17–60 新封面在 `codex/complete-cover-library` 分支。 |
+| 審查分支 | 完整封面已由 [PR #5](https://github.com/milkpufftw-arch/tic-emotion-cards/pull/5) 合併至 `main`。精選歌單海報修正在 `codex/fix-favorite-poster` 分支。 |
+| 正式部署 | [SIGNAL FM](https://milkpufftw-arch.github.io/tic-emotion-cards/) 由 GitHub Pages 發布 `gh-pages` 分支根目錄。 |
 | 套件版本 | `package.json` 為 1.0.0 |
 | 更新日期 | 2026-11-29（台灣時間） |
 
 ## 本次完成
 
+- 精選歌單海報會略過未及時載入的封面並顯示幾何封面。匯出完成後可按「儲存 PNG」，逾時可以重試。
 - 首頁四色專輯及 TRACK 01–60 均有照片風格封面。首頁四色與 TRACK 01–16 使用使用者提供的 800 × 800 JPEG。TRACK 17–60 根據牌意生成四區色調的獨立靜物照片風格封面，使用正方形 JPEG。
 - 首頁四色專輯及 60 張牌卡可依檔名從 `public/covers/` 載入 JPG。缺檔或解碼失敗時會使用幾何封面，可分批新增插畫。
 
@@ -28,6 +30,7 @@
 
 ## 安裝與驗證
 
+- 海報修正通過 `npm run build` 與 Chromium 測試，涵蓋封面請求停滯、瀏覽器阻擋自動下載、編碼逾時後重試、60 張收藏與長筆記、三種 PNG 及既有互動流程。
 - 完整封面通過 `npm run build`。Chromium 在 1440 與 390 像素寬度均載入首頁四色與唱片牆全部 60 張 JPEG，並驗證翻面。另實測 TRACK 60 及含兩張新封面的收藏歌單 PNG。
 - 身體雷達封面通過 `npm run build`，以 Chromium 在 1440 與 390 像素寬度檢查首頁四色專輯、今日氛圍與唱片牆的 01–16 封面、TRACK 17 幾何封面，以及 TRACK 16 翻面及單張 PNG 下載。
 - 首批照片通過 `npm run build`，以 Chromium 在 1440、1024、390、320 像素寬度確認封面及版面，並驗證 TRACK 04 幾何封面、TRACK 01 翻面及單張 PNG 下載。
@@ -36,6 +39,6 @@
 - Node.js 24、npm 11，執行 `npm ci`、`npm run build`。開發使用 `npm run dev`。
 - 建議使用虛構資料測試三種音軌、切換與暫停、五個分頁、各類牌卡翻面與工具、三類 PNG、剪貼簿、四首歌的增刪和重置。
 - Chromium 回歸涵蓋所有分頁、五種尺寸、環境音輸出及重置、三種 PNG、剪貼簿、YouTube 連結解析與嵌入請求。另驗證 60 張牌皆能翻面、完整收藏歌單能匯出，並檢查 13 種視窗寬度的導覽列。雲端網路對 YouTube 回傳 403，嵌入以測試回應驗證，實際影片播放尚待正式網址檢查。
-- 尚需在實體 iPad Safari 確認播放與 PNG 下載。本專案建置產物位於 `dist/`，目前尚無正式網站網址。
+- 尚需在實體 iPad Safari 確認播放與 PNG 下載。GitHub Pages 的靜態發布檔使用 `npm run build -- --base=/tic-emotion-cards/` 建置。
 
 前一版的 [Taste 視覺審查與效能紀錄](https://github.com/milkpufftw-arch/tic-emotion-cards/blob/6fedcc053ca15b6a27c933ea24864785c225286e/PROJECT_STATUS.md) 可供比對。
