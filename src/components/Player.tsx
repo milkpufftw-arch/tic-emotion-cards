@@ -1,31 +1,45 @@
 import { AudioLines, Disc3, Pause, Play, Volume2, VolumeX } from 'lucide-react'
-import { palette, type Zone } from '../data/cards'
-import { tracks, type AmbientAudio, type Track } from '../lib/ambient'
+import { palette, zones, type Zone } from '../data/cards'
+import { isRadioTrack, radioTracks, trackName, tracks, type AmbientAudio, type Track } from '../lib/ambient'
 
 export function Player({ audio, zone }: { audio: AmbientAudio; zone: Zone | null }) {
-  const currentTrack = tracks.find(track => track.id === audio.track)!
+  const currentTrack = trackName(audio.track)
+  const sound = isRadioTrack(audio.track) ? '音樂' : '環境音'
+  const recommended = zone ? radioTracks[zone].name : null
+  const zoneClass = `player-status zone-${zone ?? 'neutral'}`
+  const mood = <>
+    <span className="player-cover" aria-hidden="true">{zone ? palette[zone].symbol : <Disc3 size={25} strokeWidth={1.4} />}</span>
+    <span className="player-mood">
+      <strong>{zone ? palette[zone].metaphor : '尚未選擇氛圍'}</strong>
+      <small>{recommended ? `推薦 · ${recommended}` : zone ? palette[zone].label : '今日氛圍'}</small>
+    </span>
+  </>
 
-  return <footer className="player" aria-label="環境音播放器">
+  return <footer className="player" aria-label="音樂與環境音播放器">
     <div className="player-inner">
-      <div className={`player-status zone-${zone ?? 'neutral'}`}>
-        <span className="player-cover" aria-hidden="true">{zone ? palette[zone].symbol : <Disc3 size={25} strokeWidth={1.4} />}</span>
-        <div><strong>{zone ? palette[zone].metaphor : '尚未選擇氛圍'}</strong><small>{zone ? palette[zone].label : '今日氛圍'}</small></div>
-      </div>
+      {zone && recommended
+        ? <button type="button" className={`${zoneClass} player-recommendation`} aria-label={`選擇推薦音軌 ${recommended}`} aria-current={zone === audio.track || undefined} onClick={() => audio.selectTrack(zone)}>{mood}</button>
+        : <div className={zoneClass}>{mood}</div>}
       <div className="player-transport">
         <span className={`meter${audio.playing && audio.volume > 0 ? ' is-playing' : ''}`} aria-hidden="true"><i /><i /><i /></span>
-        <button type="button" className="play-button" aria-label={audio.playing || audio.starting ? '暫停環境音' : '播放環境音'} onClick={() => { void audio.toggle() }}>
+        <button type="button" className="play-button" aria-label={`${audio.playing || audio.starting ? '暫停' : '播放'}${sound}`} onClick={audio.toggle}>
           {audio.playing || audio.starting ? <Pause size={22} fill="currentColor" /> : <Play size={22} fill="currentColor" />}
         </button>
-        <label className="track-picker"><AudioLines size={18} aria-hidden="true" /><span className="visually-hidden">環境音音軌</span>
+        <label className="track-picker"><AudioLines size={18} aria-hidden="true" /><span className="visually-hidden">選擇音軌</span>
           <select value={audio.track} onChange={event => audio.selectTrack(event.target.value as Track)}>
-            {tracks.map(track => <option key={track.id} value={track.id}>{track.name} · {track.english}</option>)}
+            <optgroup label="四色電台">
+              {zones.map(color => <option key={color} value={color}>{palette[color].name} · {radioTracks[color].name}</option>)}
+            </optgroup>
+            <optgroup label="環境音">
+              {tracks.map(track => <option key={track.id} value={track.id}>{track.name} · {track.english}</option>)}
+            </optgroup>
           </select>
         </label>
-        <span className="visually-hidden" role="status">{audio.playing ? `播放中：${currentTrack.name}` : '環境音已暫停'}</span>
+        <span className="visually-hidden" role="status">{audio.starting ? `載入中：${currentTrack}` : audio.playing ? `播放中：${currentTrack}` : '播放已暫停'}</span>
       </div>
       <label className="volume-control">
         {audio.volume === 0 ? <VolumeX size={18} aria-hidden="true" /> : <Volume2 size={18} aria-hidden="true" />}
-        <span className="visually-hidden">環境音音量</span>
+        <span className="visually-hidden">播放音量</span>
         <input type="range" min={0} max={100} value={audio.volume} onChange={event => audio.changeVolume(Number(event.target.value))} />
         <span className="volume-value" aria-hidden="true">{audio.volume}%</span>
       </label>
