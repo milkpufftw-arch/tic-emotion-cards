@@ -1,7 +1,11 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { ArrowDown, AudioLines, Check, SlidersHorizontal } from 'lucide-react'
-import { bodyCards, palette, toolsFor, type Card, type Zone, zones } from '../data/cards'
+import { checkInBodyCards, palette, toolsFor, type Card, type Zone, zones } from '../data/cards'
 import { CardChoice, CoverArt, SectionHeading, Strength, ToolCard } from '../components/Cards'
+
+const starterIds = [61, 2, 63, 65, 66, 16]
+const starters = starterIds.flatMap(id => checkInBodyCards.filter(card => card.id === id))
+const otherSignals = checkInBodyCards.filter(card => !starterIds.includes(card.id))
 
 export function CheckIn({ zone, onZone, selected, onSelect, onTool }: {
   zone: Zone | null
@@ -11,7 +15,21 @@ export function CheckIn({ zone, onZone, selected, onSelect, onTool }: {
   onTool: (card: Card) => void
 }) {
   const [strength, setStrength] = useState(3)
+  const [showAll, setShowAll] = useState(false)
+  const [skipped, setSkipped] = useState(false)
+  const signalGridId = useId()
   const mix = zone && zone !== 'green' ? toolsFor(zone) : []
+  const selectedCards = checkInBodyCards.filter(card => selected.includes(card.id))
+  const visibleCards = [...starters, ...otherSignals.filter(card => showAll || selected.includes(card.id))]
+
+  function toggleSkip() {
+    if (!skipped) {
+      onSelect([])
+      setStrength(3)
+      setShowAll(false)
+    }
+    setSkipped(!skipped)
+  }
 
   return <>
     <section className={`studio zone-${zone ?? 'green'}`} aria-labelledby="studio-title">
@@ -46,16 +64,27 @@ export function CheckIn({ zone, onZone, selected, onSelect, onTool }: {
     </section>
     <section className="shelf body-panel" aria-label="身體訊號音軌">
       <div className="section-bar">
-        <SectionHeading icon={<AudioLines size={21} />} title="身體訊號音軌" description="挑 1–2 個現在最明顯的感覺。" />
-        <span className="selection-count" role="status">已選 {selected.length} / 2</span>
+        <SectionHeading icon={<AudioLines size={21} />} title="身體訊號音軌" description="有哪張像你現在的感覺？可以選 1–2 張。" />
+        {!skipped && <span className="selection-count" role="status">已選 {selected.length} / 2</span>}
+      </div>
+      <div className="body-choice-actions">
+        {!skipped && <button type="button" className="secondary" aria-expanded={showAll} aria-controls={signalGridId} onClick={() => setShowAll(value => !value)}>
+          {showAll ? '收起' : '看全部'}
+        </button>}
+        <button type="button" className="text-button" aria-controls={signalGridId} onClick={toggleSkip}>
+          {skipped ? '回到選牌' : '先留白'}
+        </button>
+        {skipped && <p role="status">這裡先留白。</p>}
       </div>
       {selected.length > 0 && <div className="check-in-details">
-        {bodyCards.filter(card => selected.includes(card.id)).map(card => <p key={card.id}><strong>{card.title}</strong> {card.description}</p>)}
+        {selectedCards.map(card => <p key={card.id}><strong>{card.title}</strong> {card.description}</p>)}
         <Strength title="身體訊號" value={strength} onChange={setStrength} />
       </div>}
-      <div className="body-grid">{bodyCards.map(card => <CardChoice key={card.id} card={card} selected={selected.includes(card.id)} disabled={selected.length === 2 && !selected.includes(card.id)} onClick={() => {
-        onSelect(selected.includes(card.id) ? selected.filter(id => id !== card.id) : [...selected, card.id])
-      }} />)}</div>
+      <div className="body-grid" id={signalGridId} hidden={skipped}>
+        {!skipped && visibleCards.map(card => <CardChoice key={card.id} card={card} selected={selected.includes(card.id)} disabled={selected.length >= 2 && !selected.includes(card.id)} onClick={() => {
+          onSelect(selected.includes(card.id) ? selected.filter(id => id !== card.id) : [...selected, card.id])
+        }} />)}
+      </div>
     </section>
   </>
 }

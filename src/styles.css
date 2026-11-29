@@ -184,6 +184,7 @@ button, .studio-link { transition: border-color 150ms ease, background-color 150
 .section-heading .selection-count { margin-inline-start: auto; }
 .section-icon, .mode-icon { display: inline-grid; place-items: center; flex: none; width: 43px; height: 43px; border-radius: 11px; border: 1px solid #394841; color: var(--green); background: var(--dark-green); }
 .section-bar .section-heading { margin: 0; }
+.body-choice-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
 .selection-count { white-space: nowrap; font-size: .8rem; color: var(--green); font-weight: 700; }
 .empty-state, .check-in-details { background: var(--panel); border: 1px solid var(--edge); border-radius: 12px; padding: 13px 16px; }
 .check-in-details { margin-bottom: 14px; }

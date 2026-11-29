@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Clipboard, Download, Heart, NotebookPen } from 'lucide-react'
-import { bodyCards, cardNumber, palette, type Zone } from '../data/cards'
+import { checkInBodyCards, cardNumber, palette, type Zone } from '../data/cards'
 import { copyText } from '../lib/download'
 import { useLibrary, type Favorite } from '../lib/library'
 import { CardActions, CardCode, CoverArt } from './Cards'
@@ -19,9 +19,9 @@ export function Favorites({ zone, bodyIds, timelineBodyIds, onNote, onClose }: {
   const [posterFavorites, setPosterFavorites] = useState<Favorite[] | null>(null)
   const [copyStatus, setCopyStatus] = useState('')
   const [manualCopy, setManualCopy] = useState('')
-  const showIds = (ids: number[]) => ids.map(id => {
-    const card = bodyCards.find(item => item.id === id)!
-    return `#${cardNumber(card)} ${card.title}`
+  const showIds = (ids: number[]) => ids.flatMap(id => {
+    const card = checkInBodyCards.find(item => item.id === id)
+    return card ? [`#${cardNumber(card)} ${card.title}`] : []
   }).join('、') || '未選擇'
   const list = (category: 'emotion' | 'tool') => favorites
     .filter(item => item.card.category === category)
