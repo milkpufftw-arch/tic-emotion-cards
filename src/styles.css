@@ -304,6 +304,7 @@ body:has(dialog[open]) { overflow: hidden; }
 .drawer-track-info .card-actions { position: static; }
 .note-field { display: flex; align-items: center; gap: 8px; margin-top: 8px; color: var(--accent-text); }
 .drawer-actions { display: grid; gap: 8px; margin-top: 16px; }
+.poster-save-link { text-decoration: none; }
 .export-status { margin-top: 8px; color: var(--green); font-size: .86rem; }
 .empty-favorites { display: flex; align-items: center; gap: 8px; padding-block: 13px; }
 .empty-favorites svg { color: #e2a197; }
