@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Pause, Play, RotateCcw, Volume2, VolumeX } from 'lucide-react'
-import type { AmbientAudio } from '../lib/ambient'
+import { isRadioTrack, type AmbientAudio } from '../lib/ambient'
 import { type Card } from '../data/cards'
 import { CardActions, CardCode } from './Cards'
 import { Dialog } from './Dialog'
@@ -55,6 +55,7 @@ export function Regulation({ card, onClose }: { card: Card; onClose: () => void 
 
 export function SafePause({ onClose, audio }: { onClose: () => void; audio: AmbientAudio }) {
   const timer = useTimer(300, true)
+  const sound = isRadioTrack(audio.track) ? '音樂' : '環境音'
   return <Dialog title="暫停休息" onClose={onClose} variant="pause">
     <span className="pause-emblem"><Pause size={29} aria-hidden="true" /></span>
     <p>不用解釋原因，你現在很安全。我們先休息一下。</p>
@@ -62,8 +63,8 @@ export function SafePause({ onClose, audio }: { onClose: () => void; audio: Ambi
     <p role="status">{timer.remaining === 0 ? '五分鐘到了。你可以照自己的步調回來。' : '你可以在準備好時回來。'}</p>
     <div className="action-row pause-actions">
       <button className="primary" onClick={onClose}>我準備好回來了</button>
-      <button className="secondary" onClick={() => { void audio.toggle() }}>
-        {audio.playing || audio.starting ? <><VolumeX size={17} /> 暫停環境音</> : <><Volume2 size={17} /> 播放環境音</>}
+      <button className="secondary" onClick={audio.toggle}>
+        {audio.playing || audio.starting ? <><VolumeX size={17} /> 暫停{sound}</> : <><Volume2 size={17} /> 播放{sound}</>}
       </button>
     </div>
     {audio.error && <p role="alert">{audio.error}</p>}

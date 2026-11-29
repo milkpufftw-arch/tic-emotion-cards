@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { type Zone } from '../data/cards'
 
 export const tracks = [
   { id: 'brown', name: '褐噪音', english: 'Brown Noise' },
@@ -6,8 +7,25 @@ export const tracks = [
   { id: 'ocean', name: '慢速海浪', english: 'Ocean Waves' },
 ] as const
 
-export type Track = typeof tracks[number]['id']
-interface Voice { stop: () => void }
+export const radioTracks = {
+  red: { name: '把音量轉小', file: 'red-turn-it-down.mp3' },
+  yellow: { name: '慢一格', file: 'yellow-slow-one-step.mp3' },
+  blue: { name: '窗邊開機', file: 'blue-window-wake.mp3' },
+  green: { name: '剛好的頻率', file: 'green-just-right.mp3' },
+} satisfies Record<Zone, { name: string; file: string }>
+
+type NoiseTrack = typeof tracks[number]['id']
+export type Track = NoiseTrack | Zone
+
+export function isRadioTrack(track: Track): track is Zone {
+  return Object.hasOwn(radioTracks, track)
+}
+
+export function trackName(track: Track) {
+  return isRadioTrack(track) ? radioTracks[track].name : tracks.find(item => item.id === track)!.name
+}
+
+interface Voice { track: Track; position: () => number; stop: (fade?: number) => void }
 interface AudioSession {
   context: AudioContext
   output: GainNode
@@ -15,7 +33,7 @@ interface AudioSession {
   voice?: Voice
 }
 
-function noise(context: AudioContext, track: Track) {
+function noise(context: AudioContext, track: NoiseTrack) {
   const buffer = context.createBuffer(1, context.sampleRate * 8, context.sampleRate)
   const samples = buffer.getChannelData(0)
   let brown = 0
@@ -33,48 +51,68 @@ function noise(context: AudioContext, track: Track) {
   return buffer
 }
 
-function startVoice(session: AudioSession, track: Track): Voice {
-  const { context, buffers, output } = session
-  const buffer = buffers.get(track) ?? noise(context, track)
+async function getBuffer({ context, buffers }: AudioSession, track: Track, signal: AbortSignal) {
+  const cached = buffers.get(track)
+  if (cached) return cached
+  let buffer: AudioBuffer
+  if (isRadioTrack(track)) {
+    const response = await fetch(`${import.meta.env.BASE_URL}audio/${radioTracks[track].file}`, { signal })
+    if (!response.ok) throw new Error(`Audio request failed (${response.status})`)
+    buffer = await context.decodeAudioData(await response.arrayBuffer())
+    signal.throwIfAborted()
+    for (const previous of buffers.keys()) {
+      if (isRadioTrack(previous)) buffers.delete(previous)
+    }
+  } else {
+    buffer = noise(context, track)
+  }
   buffers.set(track, buffer)
+  return buffer
+}
+
+function startVoice({ context, output }: AudioSession, track: Track, buffer: AudioBuffer, offset: number): Voice {
   const source = context.createBufferSource()
-  const filter = context.createBiquadFilter()
   const gain = context.createGain()
-  const level = context.createGain()
   source.buffer = buffer
   source.loop = true
-  filter.type = track === 'rain' ? 'bandpass' : 'lowpass'
-  filter.frequency.value = track === 'rain' ? 1600 : track === 'ocean' ? 670 : 380
-  filter.Q.value = track === 'rain' ? .65 : .45
-  level.gain.value = track === 'ocean' ? .55 : track === 'rain' ? .8 : .57
-  source.connect(filter).connect(level).connect(gain).connect(output)
-  const swell = track === 'ocean' ? context.createOscillator() : null
-  const depth = swell ? context.createGain() : null
-  if (swell && depth) {
-    swell.frequency.value = .115
-    depth.gain.value = .32
-    swell.connect(depth).connect(level.gain)
-    swell.start()
+  const nodes: AudioNode[] = [source, gain]
+  let swell: OscillatorNode | undefined
+  if (isRadioTrack(track)) {
+    source.connect(gain)
+  } else {
+    const filter = context.createBiquadFilter()
+    const level = context.createGain()
+    filter.type = track === 'rain' ? 'bandpass' : 'lowpass'
+    filter.frequency.value = track === 'rain' ? 1600 : track === 'ocean' ? 670 : 380
+    filter.Q.value = track === 'rain' ? .65 : .45
+    level.gain.value = track === 'ocean' ? .55 : track === 'rain' ? .8 : .57
+    source.connect(filter).connect(level).connect(gain)
+    nodes.push(filter, level)
+    if (track === 'ocean') {
+      swell = context.createOscillator()
+      const depth = context.createGain()
+      swell.frequency.value = .115
+      depth.gain.value = .32
+      swell.connect(depth).connect(level.gain)
+      swell.start()
+      nodes.push(swell, depth)
+    }
   }
+  gain.connect(output)
   const now = context.currentTime
   gain.gain.setValueAtTime(0, now)
-  gain.gain.linearRampToValueAtTime(1, now + .18)
-  source.start()
+  gain.gain.setTargetAtTime(1, now, .09)
+  source.start(now, offset)
   return {
-    stop: () => {
+    track,
+    position: () => (offset + context.currentTime - now) % buffer.duration,
+    stop: (fade = .14) => {
       const time = context.currentTime
       gain.gain.cancelScheduledValues(time)
-      gain.gain.setTargetAtTime(0, time, .022)
-      source.stop(time + .13)
-      swell?.stop(time + .13)
-      source.onended = () => {
-        source.disconnect()
-        filter.disconnect()
-        level.disconnect()
-        gain.disconnect()
-        swell?.disconnect()
-        depth?.disconnect()
-      }
+      gain.gain.setTargetAtTime(0, time, fade / 4)
+      source.onended = () => nodes.forEach(node => node.disconnect())
+      source.stop(time + fade)
+      swell?.stop(time + fade)
     },
   }
 }
@@ -88,33 +126,34 @@ export function useAmbientAudio() {
   const session = useRef<AudioSession | null>(null)
   const trackRef = useRef<Track>('brown')
   const volumeRef = useRef(25)
-  const generation = useRef(0)
-  const pending = useRef(false)
+  const request = useRef<AbortController | null>(null)
+  const pausedAt = useRef<{ track: Track; offset: number } | null>(null)
 
   useEffect(() => () => {
+    request.current?.abort()
+    request.current = null
     const audio = session.current
     session.current = null
-    generation.current++
     if (audio && audio.context.state !== 'closed') void audio.context.close().catch(() => {})
   }, [])
 
   function pause() {
-    generation.current++
-    pending.current = false
+    request.current?.abort()
+    request.current = null
     const audio = session.current
-    audio?.voice?.stop()
-    if (audio) audio.voice = undefined
+    if (audio?.voice) {
+      pausedAt.current = { track: audio.voice.track, offset: audio.voice.position() }
+      audio.voice.stop()
+      audio.voice = undefined
+    }
     setPlaying(false)
     setStarting(false)
   }
 
-  async function toggle() {
-    if (pending.current || session.current?.voice) {
-      pause()
-      return
-    }
-    pending.current = true
-    const attempt = ++generation.current
+  async function play(next: Track) {
+    request.current?.abort()
+    const attempt = new AbortController()
+    request.current = attempt
     setStarting(true)
     setError('')
     try {
@@ -127,29 +166,43 @@ export function useAmbientAudio() {
       }
       const audio = session.current
       await audio.context.resume()
-      if (attempt !== generation.current) return
-      audio.voice = startVoice(audio, trackRef.current)
+      attempt.signal.throwIfAborted()
+      const buffer = await getBuffer(audio, next, attempt.signal)
+      attempt.signal.throwIfAborted()
+      const previous = audio.voice
+      const offset = pausedAt.current?.track === next ? pausedAt.current.offset : 0
+      audio.voice = startVoice(audio, next, buffer, offset)
+      pausedAt.current = null
+      previous?.stop(.36)
       setPlaying(true)
     } catch {
-      if (attempt === generation.current) setError('目前無法播放環境音，可以再試一次。')
+      if (request.current === attempt) {
+        const activeTrack = session.current?.voice?.track
+        if (activeTrack) {
+          trackRef.current = activeTrack
+          setTrack(activeTrack)
+        }
+        setError(`「${trackName(next)}」暫時無法播放，可以再試一次。`)
+      }
     } finally {
-      if (attempt === generation.current) {
-        pending.current = false
+      if (request.current === attempt) {
+        request.current = null
         setStarting(false)
       }
     }
+  }
+
+  function toggle() {
+    if (request.current || session.current?.voice) pause()
+    else void play(trackRef.current)
   }
 
   function selectTrack(next: Track) {
     if (trackRef.current === next) return
     trackRef.current = next
     setTrack(next)
-    const audio = session.current
-    if (audio?.voice) {
-      const oldVoice = audio.voice
-      audio.voice = startVoice(audio, next)
-      oldVoice.stop()
-    }
+    setError('')
+    if (request.current || session.current?.voice) void play(next)
   }
 
   function changeVolume(value: number) {
@@ -161,6 +214,7 @@ export function useAmbientAudio() {
 
   function reset() {
     pause()
+    pausedAt.current = null
     const audio = session.current
     session.current = null
     if (audio && audio.context.state !== 'closed') void audio.context.close().catch(() => {})

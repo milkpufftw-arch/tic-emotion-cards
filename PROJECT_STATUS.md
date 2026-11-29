@@ -4,13 +4,14 @@
 | --- | --- |
 | 專案 | SIGNAL FM，包含原有 60 張牌卡的黑膠唱片風互動網頁 |
 | 儲存庫 | [milkpufftw-arch/tic-emotion-cards](https://github.com/milkpufftw-arch/tic-emotion-cards) |
-| 審查分支 | 完整封面已由 [PR #5](https://github.com/milkpufftw-arch/tic-emotion-cards/pull/5) 合併至 `main`。精選歌單海報修正在 `codex/fix-favorite-poster` 分支。 |
-| 正式部署 | [SIGNAL FM](https://milkpufftw-arch.github.io/tic-emotion-cards/) 由 GitHub Pages 發布 `gh-pages` 分支根目錄。 |
+| 審查分支 | 精選歌單海報修正已由 [PR #6](https://github.com/milkpufftw-arch/tic-emotion-cards/pull/6) 合併至 `main`。四色電台在 `codex/zone-radio` 分支。 |
+| 正式部署 | [SIGNAL FM](https://milkpufftw-arch.github.io/tic-emotion-cards/) 由 GitHub Pages 發布 `gh-pages` 分支根目錄。四色電台待合併與發布。 |
 | 套件版本 | `package.json` 為 1.0.0 |
 | 更新日期 | 2026-11-29（台灣時間） |
 
 ## 本次完成
 
+- 加入四首約 48–60 秒的原創器樂循環，收錄於 `public/audio/`。今日氛圍會更新底部推薦，音軌由使用者選擇與播放。四首配樂統一響度，播放器支援淡入、交叉淡入淡出及暫停後續播。
 - 精選歌單海報會略過未及時載入的封面並顯示幾何封面。匯出完成後可按「儲存 PNG」，逾時可以重試。
 - 首頁四色專輯及 TRACK 01–60 均有照片風格封面。首頁四色與 TRACK 01–16 使用使用者提供的 800 × 800 JPEG。TRACK 17–60 根據牌意生成四區色調的獨立靜物照片風格封面，使用正方形 JPEG。
 - 首頁四色專輯及 60 張牌卡可依檔名從 `public/covers/` 載入 JPG。缺檔或解碼失敗時會使用幾何封面，可分批新增插畫。
@@ -30,6 +31,7 @@
 
 ## 安裝與驗證
 
+- 四色電台通過建置與 GitHub Pages 路徑的 Chromium 測試，涵蓋四首音檔載入、循環、播放前保持靜音、換曲與暫停續播、載入失敗與重置，以及 320–1440 像素的播放器。現有音效及三種 PNG 通過回歸測試。
 - 海報修正通過 `npm run build` 與 Chromium 測試，涵蓋封面請求停滯、瀏覽器阻擋自動下載、編碼逾時後重試、60 張收藏與長筆記、三種 PNG 及既有互動流程。
 - 完整封面通過 `npm run build`。Chromium 在 1440 與 390 像素寬度均載入首頁四色與唱片牆全部 60 張 JPEG，並驗證翻面。另實測 TRACK 60 及含兩張新封面的收藏歌單 PNG。
 - 身體雷達封面通過 `npm run build`，以 Chromium 在 1440 與 390 像素寬度檢查首頁四色專輯、今日氛圍與唱片牆的 01–16 封面、TRACK 17 幾何封面，以及 TRACK 16 翻面及單張 PNG 下載。
