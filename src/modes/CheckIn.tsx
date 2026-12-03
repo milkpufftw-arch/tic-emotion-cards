@@ -4,6 +4,7 @@ import { checkInBodyCards, palette, toolsFor, type Card, type Zone, zones } from
 import { bodyAuditions, zoneAuditions, type AuditionId } from '../data/auditions'
 import type { AmbientAudio } from '../lib/ambient'
 import { AuditionControls } from '../components/AuditionControls'
+import { CheckInPlaylist } from '../components/CheckInPlaylist'
 import { CardChoice, CoverArt, SectionHeading, Strength, ToolCard } from '../components/Cards'
 
 const starterIds = [61, 2, 63, 65, 66, 16]
@@ -138,5 +139,6 @@ export function CheckIn({ zone, onZone, selected, onSelect, onTool, audio }: {
           onClick={() => chooseBody(card)} />)}
       </div>
     </section>
+    <CheckInPlaylist recent={trial?.current} />
   </>
 }
