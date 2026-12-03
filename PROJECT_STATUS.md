@@ -4,13 +4,15 @@
 | --- | --- |
 | 專案 | SIGNAL FM，包含原有 60 張牌卡的黑膠唱片風互動網頁 |
 | 儲存庫 | [milkpufftw-arch/tic-emotion-cards](https://github.com/milkpufftw-arch/tic-emotion-cards) |
-| 審查分支 | 精選歌單海報修正已由 [PR #6](https://github.com/milkpufftw-arch/tic-emotion-cards/pull/6) 合併至 `main`。四色電台在 `codex/zone-radio` 分支。 |
-| 正式部署 | [SIGNAL FM](https://milkpufftw-arch.github.io/tic-emotion-cards/) 由 GitHub Pages 發布 `gh-pages` 分支根目錄。四色電台待合併與發布。 |
+| 審查分支 | `codex/music-check-in`，從 `main` 的 `d7bbc0b` 開發今日氛圍試聽及會談回聽。 |
+| 正式部署 | [SIGNAL FM](https://milkpufftw-arch.github.io/tic-emotion-cards/) 由 GitHub Pages 發布 `gh-pages` 分支根目錄，已確認遠端發布分支為 `a574c34`。試聽及回聽等待審查與發布。 |
 | 套件版本 | `package.json` 為 1.0.0 |
-| 更新日期 | 2026-11-29（台灣時間） |
+| 更新日期 | 2026-12-03（台灣時間） |
 
 ## 本次完成
 
+- 今日氛圍加入 12 段約六秒的原創短試聽。四色氛圍各提供兩種聲音，另對應七張有耳機提示的身體訊號。預設關閉，啟用後由使用者點牌試聽。與底部播放器共用音量，試聽期間底部音軌暫停，之後可手動續播。
+- 會談前後可獨立記下選曲，使用站內短試聽、四色電台、YouTube 或 Spotify。回聽連結只包含版本及最多兩首曲目的識別碼。回聽頁開啟時靜音，第三方曲目由使用者點連結開啟。
 - 加入四首約 48–60 秒的原創器樂循環，收錄於 `public/audio/`。今日氛圍會更新底部推薦，音軌由使用者選擇與播放。四首配樂統一響度，播放器支援淡入、交叉淡入淡出及暫停後續播。
 - 精選歌單海報會略過未及時載入的封面並顯示幾何封面。匯出完成後可按「儲存 PNG」，逾時可以重試。
 - 首頁四色專輯及 TRACK 01–60 均有照片風格封面。首頁四色與 TRACK 01–16 使用使用者提供的 800 × 800 JPEG。TRACK 17–60 根據牌意生成四區色調的獨立靜物照片風格封面，使用正方形 JPEG。
@@ -33,9 +35,11 @@
 - `src/App.tsx` 保存跨分頁選擇、收藏與重置流程，`src/lib/ambient.ts` 管理即時音訊。 `src/lib/download.tsx` 管理 PNG 與剪貼簿操作。
 - `src/data/cards.ts` 是牌卡資料來源，`src/modes/` 實作五個分頁，`src/components/` 管理卡片、收藏面板、計時工具與播放列。
 - YouTube 是有效歌曲連結的選用功能。影片本身的地區、年齡、嵌入限制和裝置政策可能影響播放，因此另提供原始連結。應用程式無需資料庫、後端或環境變數。
+- `src/data/auditions.ts` 管理試聽曲庫，`src/lib/listening-link.ts` 管理回聽連結。分享時保留曲目順序，前後標記、筆記及其他會談資料留在本次頁面。
 
 ## 安裝與驗證
 
+- 試聽及回聽通過 Playwright Chromium 測試及 Pages 子路徑建置。以正式建置檔在 390 與 1440 像素寬度走完試聽、選曲、分享、播放及返回。原有五個分頁、三種 PNG 匯出、剪貼簿、Web Audio 與重置通過 Chromium 回歸。
 - 四色電台通過建置與 GitHub Pages 路徑的 Chromium 測試，涵蓋四首音檔載入、循環、播放前保持靜音、換曲與暫停續播、載入失敗與重置，以及 320–1440 像素的播放器。現有音效及三種 PNG 通過回歸測試。
 - 海報修正通過 `npm run build` 與 Chromium 測試，涵蓋封面請求停滯、瀏覽器阻擋自動下載、編碼逾時後重試、60 張收藏與長筆記、三種 PNG 及既有互動流程。
 - 完整封面通過 `npm run build`。Chromium 在 1440 與 390 像素寬度均載入首頁四色與唱片牆全部 60 張 JPEG，並驗證翻面。另實測 TRACK 60 及含兩張新封面的收藏歌單 PNG。
@@ -47,5 +51,9 @@
 - 建議使用虛構資料測試三種音軌、切換與暫停、五個分頁、各類牌卡翻面與工具、三類 PNG、剪貼簿、四首歌的增刪和重置。
 - Chromium 回歸涵蓋所有分頁、五種尺寸、環境音輸出及重置、三種 PNG、剪貼簿、YouTube 連結解析與嵌入請求。另驗證 60 張牌皆能翻面、完整收藏歌單能匯出，並檢查 13 種視窗寬度的導覽列。雲端網路對 YouTube 回傳 403，嵌入以測試回應驗證，實際影片播放尚待正式網址檢查。
 - 尚需在實體 iPad Safari 確認播放與 PNG 下載。GitHub Pages 的靜態發布檔使用 `npm run build -- --base=/tic-emotion-cards/` 建置。
+
+## 下一階段
+
+- 審查合併後，依現有 GitHub Pages 流程發布。以正式網址從另一部手機試開回聽連結，確認站內聲音可由使用者手動播放。
 
 前一版的 [Taste 視覺審查與效能紀錄](https://github.com/milkpufftw-arch/tic-emotion-cards/blob/6fedcc053ca15b6a27c933ea24864785c225286e/PROJECT_STATUS.md) 可供比對。

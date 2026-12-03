@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react'
 import { ArrowLeft, CirclePause, Disc3, Heart, RotateCcw, Waves } from 'lucide-react'
 import { type Card, type Zone, palette, toolsFor } from './data/cards'
 import { ToolCard } from './components/Cards'
@@ -10,7 +10,9 @@ import { Timeline } from './modes/Timeline'
 import { SortGame } from './modes/SortGame'
 import { Kit } from './modes/Kit'
 import { Wall } from './modes/Wall'
+import { ListeningPage } from './modes/ListeningPage'
 import { useAmbientAudio } from './lib/ambient'
+import { parseListeningHash } from './lib/listening-link'
 import { renderPoster, startPosterDownload, type PosterDownload } from './lib/download'
 import { LibraryContext, type Favorite } from './lib/library'
 
@@ -32,9 +34,24 @@ export default function App() {
   const [notice, setNotice] = useState('')
   const [exporting, setExporting] = useState(false)
   const [posterDownload, setPosterDownload] = useState<PosterDownload | null>(null)
+  const [listening, setListening] = useState(() => parseListeningHash(window.location.hash))
   const exportJob = useRef<AbortController | null>(null)
   const emergencyHeading = useRef<HTMLHeadingElement>(null)
   const audio = useAmbientAudio()
+
+  const changeListeningRoute = useEffectEvent(() => {
+    const next = parseListeningHash(window.location.hash)
+    if (listening.kind === 'none' && next.kind === 'none') return
+    audio.reset()
+    setListening(next)
+    window.scrollTo(0, 0)
+  })
+
+  useEffect(() => {
+    const onHashChange = () => changeListeningRoute()
+    window.addEventListener('hashchange', onHashChange)
+    return () => window.removeEventListener('hashchange', onHashChange)
+  }, [])
 
   useEffect(() => {
     if (!notice) return
@@ -114,6 +131,8 @@ export default function App() {
     selectMode(0)
     setNotice('已清空本頁的選擇、歌單與筆記')
   }
+
+  if (listening.kind !== 'none') return <ListeningPage result={listening} audio={audio} />
 
   return <LibraryContext.Provider value={{ favorites, toggleFavorite, exportPoster: (content, name) => { void exportPoster(content, name) }, exporting, exportNotice: notice, posterDownload }}>
     <div className={`app${reduced ? ' reduce-motion' : ''}`}>
