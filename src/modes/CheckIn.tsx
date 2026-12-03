@@ -1,29 +1,66 @@
 import { useId, useState } from 'react'
-import { ArrowDown, AudioLines, Check, SlidersHorizontal } from 'lucide-react'
+import { ArrowDown, AudioLines, Check, Headphones, SlidersHorizontal } from 'lucide-react'
 import { checkInBodyCards, palette, toolsFor, type Card, type Zone, zones } from '../data/cards'
+import { bodyAuditions, zoneAuditions, type AuditionId } from '../data/auditions'
+import type { AmbientAudio } from '../lib/ambient'
+import { AuditionControls } from '../components/AuditionControls'
 import { CardChoice, CoverArt, SectionHeading, Strength, ToolCard } from '../components/Cards'
 
 const starterIds = [61, 2, 63, 65, 66, 16]
 const starters = starterIds.flatMap(id => checkInBodyCards.filter(card => card.id === id))
 const otherSignals = checkInBodyCards.filter(card => !starterIds.includes(card.id))
 
-export function CheckIn({ zone, onZone, selected, onSelect, onTool }: {
+export function CheckIn({ zone, onZone, selected, onSelect, onTool, audio }: {
   zone: Zone | null
   onZone: (zone: Zone) => void
   selected: number[]
   onSelect: (ids: number[]) => void
   onTool: (card: Card) => void
+  audio: AmbientAudio
 }) {
   const [strength, setStrength] = useState(3)
   const [showAll, setShowAll] = useState(false)
   const [skipped, setSkipped] = useState(false)
+  const [auditionEnabled, setAuditionEnabled] = useState(false)
+  const [trial, setTrial] = useState<{ source: 'zone' | 'body'; options: readonly AuditionId[]; current: AuditionId } | null>(null)
   const signalGridId = useId()
   const mix = zone && zone !== 'green' ? toolsFor(zone) : []
   const selectedCards = checkInBodyCards.filter(card => selected.includes(card.id))
   const visibleCards = [...starters, ...otherSignals.filter(card => showAll || selected.includes(card.id))]
 
+  function listen(source: 'zone' | 'body', options: readonly [AuditionId, ...AuditionId[]] | undefined) {
+    if (!auditionEnabled) return
+    if (!options) {
+      audio.stopAudition()
+      setTrial(null)
+      return
+    }
+    const [current] = options
+    setTrial({ source, options, current })
+    audio.playAudition(current)
+  }
+
+  function chooseBody(card: Card) {
+    if (selected.includes(card.id)) {
+      onSelect(selected.filter(id => id !== card.id))
+      if (trial?.source === 'body') listen('body', undefined)
+    } else if (selected.length < 2) {
+      onSelect([...selected, card.id])
+      listen('body', bodyAuditions[card.id])
+    }
+  }
+
+  function controls(source: 'zone' | 'body') {
+    if (trial?.source !== source) return null
+    return <AuditionControls options={trial.options} current={trial.current} audio={audio} onPlay={id => {
+      setTrial({ ...trial, current: id })
+      audio.playAudition(id)
+    }} />
+  }
+
   function toggleSkip() {
     if (!skipped) {
+      if (trial?.source === 'body') listen('body', undefined)
       onSelect([])
       setStrength(3)
       setShowAll(false)
@@ -45,10 +82,23 @@ export function CheckIn({ zone, onZone, selected, onSelect, onTool }: {
     </section>
     <section id="atmospheres" className="shelf" aria-labelledby="atmosphere-title">
       <div className="shelf-heading"><h2 id="atmosphere-title">挑一張氛圍專輯</h2><p>四種頻道，照你的步調</p></div>
+      <div className="audition-opt-in">
+        <button type="button" className="secondary" role="switch" aria-checked={auditionEnabled} aria-label="聲音試聽" onClick={() => {
+          if (auditionEnabled) {
+            audio.stopAudition()
+            setTrial(null)
+          }
+          setAuditionEnabled(!auditionEnabled)
+        }}><Headphones size={18} aria-hidden="true" /> 聲音試聽 · {auditionEnabled ? '開啟' : '關閉'}</button>
+        <p>開啟後，點選專輯或有試聽標示的牌，就能聽一小段。</p>
+      </div>
       <div className="zone-grid">
         {zones.map((color, index) => {
           const item = palette[color]
-          return <button type="button" key={color} className={`zone-album zone-${color}`} aria-pressed={zone === color} onClick={() => onZone(color)}>
+          return <button type="button" key={color} className={`zone-album zone-${color}`} aria-pressed={zone === color} onClick={() => {
+            onZone(color)
+            listen('zone', zoneAuditions[color])
+          }}>
             <CoverArt zone={color} variant={index} />
             <span className="zone-tag"><span aria-hidden="true">{item.symbol}</span> {item.name}</span>
             <span className="zone-select-mark" aria-hidden="true">{zone === color && <Check size={17} />}</span>
@@ -56,6 +106,7 @@ export function CheckIn({ zone, onZone, selected, onSelect, onTool }: {
           </button>
         })}
       </div>
+      {controls('zone')}
     </section>
     <section className="shelf" aria-label="混音調節鈕">
       <SectionHeading icon={<SlidersHorizontal size={21} />} title="混音調節鈕" description="選一個現在願意試試看的方法。" />
@@ -80,10 +131,11 @@ export function CheckIn({ zone, onZone, selected, onSelect, onTool }: {
         {selectedCards.map(card => <p key={card.id}><strong>{card.title}</strong> {card.description}</p>)}
         <Strength title="身體訊號" value={strength} onChange={setStrength} />
       </div>}
+      {controls('body')}
       <div className="body-grid" id={signalGridId} hidden={skipped}>
-        {!skipped && visibleCards.map(card => <CardChoice key={card.id} card={card} selected={selected.includes(card.id)} disabled={selected.length >= 2 && !selected.includes(card.id)} onClick={() => {
-          onSelect(selected.includes(card.id) ? selected.filter(id => id !== card.id) : [...selected, card.id])
-        }} />)}
+        {!skipped && visibleCards.map(card => <CardChoice key={card.id} card={card} selected={selected.includes(card.id)}
+          disabled={selected.length >= 2 && !selected.includes(card.id)} note={auditionEnabled && bodyAuditions[card.id] ? '可試聽' : undefined}
+          onClick={() => chooseBody(card)} />)}
       </div>
     </section>
   </>

@@ -51,12 +51,14 @@ export default function App() {
   }, [posterDownload])
 
   function selectMode(index: number) {
+    audio.stopAudition()
     setMode(index)
     setEmergency(null)
     window.scrollTo(0, 0)
   }
 
   function openTool(card: Card) {
+    audio.stopAudition()
     if (card.id === 43) setPaused(true)
     else setTool(card)
   }
@@ -126,10 +128,11 @@ export default function App() {
           </nav>
           <div className="header-actions">
             {(['red', 'blue'] as const).map(color => <button key={color} className={`header-button zone-${color}`} aria-pressed={emergency === color} onClick={() => {
+              audio.stopAudition()
               setEmergency(color)
               window.scrollTo(0, 0)
             }}><span aria-hidden="true">{palette[color].symbol}</span><span>{emergencyLabels[color]}</span></button>)}
-            <button className="header-button pause-button" aria-label="暫停休息 5 分鐘" onClick={() => setPaused(true)}><CirclePause size={18} /><span className="pause-long">暫停休息 5 分鐘</span><span className="pause-short" aria-hidden="true">休息 5 分鐘</span></button>
+            <button className="header-button pause-button" aria-label="暫停休息 5 分鐘" onClick={() => { audio.stopAudition(); setPaused(true) }}><CirclePause size={18} /><span className="pause-long">暫停休息 5 分鐘</span><span className="pause-short" aria-hidden="true">休息 5 分鐘</span></button>
             <button className="header-button reset-button" aria-label="清空重置" onClick={clear}><RotateCcw size={16} /><span>清空重置</span></button>
           </div>
           <div className="header-personal">
@@ -153,7 +156,7 @@ export default function App() {
           <div className="tool-grid">{toolsFor(emergency).map(card => <ToolCard key={card.id} card={card} onClick={() => openTool(card)} />)}</div>
         </section>}
         <div key={session} hidden={!!emergency}>
-          <div hidden={mode !== 0}><CheckIn zone={zone} onZone={setZone} selected={bodyIds} onSelect={setBodyIds} onTool={openTool} /></div>
+          <div hidden={mode !== 0}><CheckIn zone={zone} onZone={setZone} selected={bodyIds} onSelect={setBodyIds} onTool={openTool} audio={audio} /></div>
           <div hidden={mode !== 1}><Timeline bodyIds={timelineBodyIds} onBody={setTimelineBodyIds} onTool={openTool} /></div>
           <div hidden={mode !== 2}><SortGame active={mode === 2 && !emergency && !tool && !paused && !drawer} reduced={reduced} onTool={openTool} /></div>
           <div hidden={mode !== 3}><Kit active={mode === 3 && !emergency && !paused} /></div>

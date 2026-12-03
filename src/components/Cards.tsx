@@ -60,12 +60,13 @@ export function Strength({ title, value, onChange }: { title: string; value: num
   </label>
 }
 
-export function CardChoice({ card, selected, disabled, onClick }: { card: Card; selected: boolean; disabled: boolean; onClick: () => void }) {
+export function CardChoice({ card, selected, disabled, onClick, note }: { card: Card; selected: boolean; disabled: boolean; onClick: () => void; note?: string }) {
   return <article className={`album-card zone-${card.color}`}>
     <button type="button" className="album-select card-choice" aria-pressed={selected} disabled={disabled} onClick={onClick}>
       <CoverArt card={card} />
       <CardCode card={card} />
       <span className="album-caption"><strong>{card.title}</strong><span aria-hidden="true">{selected ? <Check size={17} /> : <Plus size={17} />}</span></span>
+      {note && <small className="card-audition-hint">{note}</small>}
     </button>
     <CardActions card={card} />
   </article>

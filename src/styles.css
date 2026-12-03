@@ -105,6 +105,12 @@ button, .studio-link { transition: border-color 150ms ease, background-color 150
 .shelf { margin-top: 30px; }
 .shelf-heading, .section-bar { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
 .shelf-heading p { font-size: .81rem; }
+.audition-opt-in, .audition-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.audition-opt-in { margin-bottom: 14px; }
+.audition-opt-in p, .audition-status { font-size: .86rem; color: var(--muted); }
+.audition-controls { margin-block: 12px 16px; padding: 10px 12px; border: 1px solid var(--edge); border-radius: 12px; background: var(--panel); }
+.audition-opt-in [aria-checked="true"], .audition-controls [aria-pressed="true"] { border-color: var(--green); color: var(--green); }
+.card-audition-hint { display: block; margin-inline: 8px; color: var(--green); }
 .zone-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 15px; }
 .zone-album, .album-card { text-align: left; min-width: 0; background: var(--panel); border: 1px solid var(--edge); border-radius: 15px; position: relative; }
 .zone-album { padding: 8px; display: flex; flex-direction: column; }
