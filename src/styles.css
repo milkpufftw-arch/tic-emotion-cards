@@ -508,6 +508,7 @@ body:has(dialog[open]) { overflow: hidden; }
 .listening-track { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: clamp(12px, 3vw, 20px); }
 .listening-track small { color: var(--muted); }
 .listening-track h2 { font-size: 1.1rem; }
+.listening-track-identity { min-width: 0; overflow-wrap: anywhere; }
 .listening-track .secondary { flex: none; }
 .listening-volume { display: grid; grid-template-columns: auto minmax(100px, 1fr); gap: 12px; align-items: center; min-height: 44px; max-width: 325px; margin-top: 14px; font-size: .88rem; color: var(--muted); }
 .listening-volume input { min-width: 0; margin: 0; accent-color: var(--green); }

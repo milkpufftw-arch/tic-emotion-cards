@@ -23,13 +23,13 @@ export function CheckIn({ zone, onZone, selected, onSelect, onTool, audio }: {
   const [showAll, setShowAll] = useState(false)
   const [skipped, setSkipped] = useState(false)
   const [auditionEnabled, setAuditionEnabled] = useState(false)
-  const [trial, setTrial] = useState<{ source: 'zone' | 'body'; options: readonly AuditionId[]; current: AuditionId } | null>(null)
+  const [trial, setTrial] = useState<{ source: 'zone' | number; options: readonly AuditionId[]; current: AuditionId } | null>(null)
   const signalGridId = useId()
   const mix = zone && zone !== 'green' ? toolsFor(zone) : []
   const selectedCards = checkInBodyCards.filter(card => selected.includes(card.id))
   const visibleCards = [...starters, ...otherSignals.filter(card => showAll || selected.includes(card.id))]
 
-  function listen(source: 'zone' | 'body', options: readonly [AuditionId, ...AuditionId[]] | undefined) {
+  function listen(source: 'zone' | number, options: readonly [AuditionId, ...AuditionId[]] | undefined) {
     if (!auditionEnabled) return
     if (!options) {
       audio.stopAudition()
@@ -44,15 +44,15 @@ export function CheckIn({ zone, onZone, selected, onSelect, onTool, audio }: {
   function chooseBody(card: Card) {
     if (selected.includes(card.id)) {
       onSelect(selected.filter(id => id !== card.id))
-      if (trial?.source === 'body') listen('body', undefined)
+      if (trial?.source === card.id) listen(card.id, undefined)
     } else if (selected.length < 2) {
       onSelect([...selected, card.id])
-      listen('body', bodyAuditions[card.id])
+      listen(card.id, bodyAuditions[card.id])
     }
   }
 
-  function controls(source: 'zone' | 'body') {
-    if (trial?.source !== source) return null
+  function controls(section: 'zone' | 'body') {
+    if (!trial || (trial.source === 'zone' ? 'zone' : 'body') !== section) return null
     return <AuditionControls options={trial.options} current={trial.current} audio={audio} onPlay={id => {
       setTrial({ ...trial, current: id })
       audio.playAudition(id)
@@ -61,7 +61,8 @@ export function CheckIn({ zone, onZone, selected, onSelect, onTool, audio }: {
 
   function toggleSkip() {
     if (!skipped) {
-      if (trial?.source === 'body') listen('body', undefined)
+      audio.stopAudition()
+      setTrial(null)
       onSelect([])
       setStrength(3)
       setShowAll(false)

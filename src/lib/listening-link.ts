@@ -27,7 +27,7 @@ export function parseListeningTrackToken(token: string) {
 }
 
 export function parseExternalTrack(input: string): ListeningTrack | null {
-  const videoId = parseVideoId(input)
+  const videoId = parseVideoId(input, true)
   if (videoId) return { kind: 'youtube', id: videoId }
   try {
     const value = input.trim()

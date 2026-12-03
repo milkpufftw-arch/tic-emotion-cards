@@ -51,6 +51,8 @@ test('compare a second zone or body clip without adding a third body selection',
   await expect.poll(() => requests.at(-1)).toBe('anticipation.mp3')
   await page.getByRole('button', { name: /^TRACK 61/ }).click()
   await expect(page.getByRole('button', { name: /^TRACK 02/ })).toBeDisabled()
+  await page.getByRole('button', { name: /^TRACK 01/ }).click()
+  await expect(page.getByRole('group', { name: '這張牌的聲音' }).getByRole('button', { name: /落地木音/ })).toBeVisible()
 })
 
 test('the latest card wins even when the previous file is late', async ({ page }) => {
@@ -71,7 +73,7 @@ test('the latest card wins even when the previous file is late', async ({ page }
   expect(await started(page)).toHaveLength(1)
 })
 
-for (const action of ['切換分頁', '退到背景', '休息', '關閉試聽', '重置'] as const) {
+for (const action of ['切換分頁', '退到背景', '休息', '關閉試聽', '留白', '重置'] as const) {
   test(`cancel a pending preview on ${action}`, async ({ page }) => {
     let release!: () => void
     const held = new Promise<void>(resolve => { release = resolve })
@@ -93,6 +95,7 @@ for (const action of ['切換分頁', '退到背景', '休息', '關閉試聽', 
     }
     if (action === '休息') await page.getByRole('button', { name: '暫停休息 5 分鐘', exact: true }).click()
     if (action === '關閉試聽') await trial(page).click()
+    if (action === '留白') await page.getByRole('button', { name: '先留白', exact: true }).click()
     if (action === '重置') await page.getByRole('button', { name: '清空重置', exact: true }).click()
     release()
     await failed

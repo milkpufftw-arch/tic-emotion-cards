@@ -198,6 +198,7 @@ export function useAmbientAudio() {
   async function startAudition(id: AuditionId) {
     stopAudition()
     pause()
+    setError('')
     const job: AuditionJob = { controller: new AbortController() }
     audition.current = job
     setAuditionLoading(id)

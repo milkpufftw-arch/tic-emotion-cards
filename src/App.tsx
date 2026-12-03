@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react'
+import { Activity, useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react'
 import { ArrowLeft, CirclePause, Disc3, Heart, RotateCcw, Waves } from 'lucide-react'
 import { type Card, type Zone, palette, toolsFor } from './data/cards'
 import { ToolCard } from './components/Cards'
@@ -35,6 +35,7 @@ export default function App() {
   const [exporting, setExporting] = useState(false)
   const [posterDownload, setPosterDownload] = useState<PosterDownload | null>(null)
   const [listening, setListening] = useState(() => parseListeningHash(window.location.hash))
+  const [studioOpened, setStudioOpened] = useState(listening.kind === 'none')
   const exportJob = useRef<AbortController | null>(null)
   const emergencyHeading = useRef<HTMLHeadingElement>(null)
   const audio = useAmbientAudio()
@@ -44,6 +45,7 @@ export default function App() {
     if (listening.kind === 'none' && next.kind === 'none') return
     audio.reset()
     setListening(next)
+    if (next.kind === 'none') setStudioOpened(true)
     window.scrollTo(0, 0)
   })
 
@@ -132,9 +134,8 @@ export default function App() {
     setNotice('已清空本頁的選擇、歌單與筆記')
   }
 
-  if (listening.kind !== 'none') return <ListeningPage result={listening} audio={audio} />
-
-  return <LibraryContext.Provider value={{ favorites, toggleFavorite, exportPoster: (content, name) => { void exportPoster(content, name) }, exporting, exportNotice: notice, posterDownload }}>
+  const studioVisible = listening.kind === 'none'
+  const studio = <LibraryContext.Provider value={{ favorites, toggleFavorite, exportPoster: (content, name) => { void exportPoster(content, name) }, exporting, exportNotice: notice, posterDownload }}>
     <div className={`app${reduced ? ' reduce-motion' : ''}`}>
       <a className="skip-link" href="#main">跳到主要內容</a>
       <header className="app-header">
@@ -177,8 +178,8 @@ export default function App() {
         <div key={session} hidden={!!emergency}>
           <div hidden={mode !== 0}><CheckIn zone={zone} onZone={setZone} selected={bodyIds} onSelect={setBodyIds} onTool={openTool} audio={audio} /></div>
           <div hidden={mode !== 1}><Timeline bodyIds={timelineBodyIds} onBody={setTimelineBodyIds} onTool={openTool} /></div>
-          <div hidden={mode !== 2}><SortGame active={mode === 2 && !emergency && !tool && !paused && !drawer} reduced={reduced} onTool={openTool} /></div>
-          <div hidden={mode !== 3}><Kit active={mode === 3 && !emergency && !paused} /></div>
+          <div hidden={mode !== 2}><SortGame active={studioVisible && mode === 2 && !emergency && !tool && !paused && !drawer} reduced={reduced} onTool={openTool} /></div>
+          <div hidden={mode !== 3}><Kit active={studioVisible && mode === 3 && !emergency && !paused} /></div>
           <div hidden={mode !== 4}><Wall onTool={openTool} /></div>
         </div>
       </main>
@@ -191,4 +192,11 @@ export default function App() {
       <div className={notice ? 'toast' : 'visually-hidden'} role="status">{notice}</div>
     </div>
   </LibraryContext.Provider>
+
+  return <>
+    {studioOpened && <Activity mode={studioVisible ? 'visible' : 'hidden'}>
+      {studio}
+    </Activity>}
+    {listening.kind !== 'none' && <ListeningPage result={listening} audio={audio} />}
+  </>
 }

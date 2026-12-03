@@ -29,6 +29,9 @@ test('round-trip only validated track IDs', async ({ page }) => {
         'https://open.spotify.com.example.com/track/0123456789abcdefghijkl',
         'https://open.spotify.com/playlist/0123456789abcdefghijkl',
         'https://wrong@youtu.be/dQw4w9WgXcQ', 'javascript:alert(1)',
+        'https://www.youtube.com/watch/other?v=dQw4w9WgXcQ',
+        'https://youtu.be/dQw4w9WgXcQ/other',
+        'https://www.youtube.com/shorts/dQw4w9WgXcQ/other',
       ].map(input => parseExternalTrack(input)),
     }
   })
@@ -40,7 +43,7 @@ test('round-trip only validated track IDs', async ({ page }) => {
   expect(result?.normal).toEqual({ kind: 'none' })
   expect(result?.rejected).toEqual(['RangeError', 'RangeError', 'TypeError'])
   expect(result?.spotify).toBe('https://open.spotify.com/track/0123456789abcdefghijkl')
-  expect(result?.refusedUrls).toEqual([null, null, null, null])
+  expect(result?.refusedUrls).toEqual([null, null, null, null, null, null, null])
 })
 
 test('the teen can edit independent choices, keep one, and copy manually', async ({ page }) => {

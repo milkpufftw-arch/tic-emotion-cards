@@ -31,8 +31,10 @@ export function ListeningPage({ result, audio }: { result: Exclude<ListeningResu
 function ListeningTrackControl({ track, audio }: { track: ListeningTrack; audio: AmbientAudio }) {
   if (track.kind === 'youtube' || track.kind === 'spotify') {
     const platform = track.kind === 'youtube' ? 'YouTube' : 'Spotify'
-    return <><h2>{platform}</h2>
-      <a href={externalTrackUrl(track)!} target="_blank" rel="noopener noreferrer" className="secondary">在 {platform} 開啟 <ArrowUpRight size={16} aria-hidden="true" /></a>
+    return <><div className="listening-track-identity"><h2>{platform}</h2><small>{track.id}</small></div>
+      <a href={externalTrackUrl(track)!} target="_blank" rel="noopener noreferrer" className="secondary" aria-label={`在 ${platform} 開啟 ${track.id}`}>
+        在 {platform} 開啟 <ArrowUpRight size={16} aria-hidden="true" />
+      </a>
     </>
   }
   if (track.kind === 'audition') {
