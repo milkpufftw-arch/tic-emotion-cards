@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Activity, useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react'
 import { ArrowLeft, CirclePause, Disc3, Heart, RotateCcw, Waves } from 'lucide-react'
 import { type Card, type Zone, palette, toolsFor } from './data/cards'
 import { ToolCard } from './components/Cards'
@@ -10,7 +10,9 @@ import { Timeline } from './modes/Timeline'
 import { SortGame } from './modes/SortGame'
 import { Kit } from './modes/Kit'
 import { Wall } from './modes/Wall'
+import { ListeningPage } from './modes/ListeningPage'
 import { useAmbientAudio } from './lib/ambient'
+import { parseListeningHash } from './lib/listening-link'
 import { renderPoster, startPosterDownload, type PosterDownload } from './lib/download'
 import { LibraryContext, type Favorite } from './lib/library'
 
@@ -32,9 +34,26 @@ export default function App() {
   const [notice, setNotice] = useState('')
   const [exporting, setExporting] = useState(false)
   const [posterDownload, setPosterDownload] = useState<PosterDownload | null>(null)
+  const [listening, setListening] = useState(() => parseListeningHash(window.location.hash))
+  const [studioOpened, setStudioOpened] = useState(listening.kind === 'none')
   const exportJob = useRef<AbortController | null>(null)
   const emergencyHeading = useRef<HTMLHeadingElement>(null)
   const audio = useAmbientAudio()
+
+  const changeListeningRoute = useEffectEvent(() => {
+    const next = parseListeningHash(window.location.hash)
+    if (listening.kind === 'none' && next.kind === 'none') return
+    audio.reset()
+    setListening(next)
+    if (next.kind === 'none') setStudioOpened(true)
+    window.scrollTo(0, 0)
+  })
+
+  useEffect(() => {
+    const onHashChange = () => changeListeningRoute()
+    window.addEventListener('hashchange', onHashChange)
+    return () => window.removeEventListener('hashchange', onHashChange)
+  }, [])
 
   useEffect(() => {
     if (!notice) return
@@ -51,12 +70,14 @@ export default function App() {
   }, [posterDownload])
 
   function selectMode(index: number) {
+    audio.stopAudition()
     setMode(index)
     setEmergency(null)
     window.scrollTo(0, 0)
   }
 
   function openTool(card: Card) {
+    audio.stopAudition()
     if (card.id === 43) setPaused(true)
     else setTool(card)
   }
@@ -113,7 +134,8 @@ export default function App() {
     setNotice('已清空本頁的選擇、歌單與筆記')
   }
 
-  return <LibraryContext.Provider value={{ favorites, toggleFavorite, exportPoster: (content, name) => { void exportPoster(content, name) }, exporting, exportNotice: notice, posterDownload }}>
+  const studioVisible = listening.kind === 'none'
+  const studio = <LibraryContext.Provider value={{ favorites, toggleFavorite, exportPoster: (content, name) => { void exportPoster(content, name) }, exporting, exportNotice: notice, posterDownload }}>
     <div className={`app${reduced ? ' reduce-motion' : ''}`}>
       <a className="skip-link" href="#main">跳到主要內容</a>
       <header className="app-header">
@@ -126,10 +148,11 @@ export default function App() {
           </nav>
           <div className="header-actions">
             {(['red', 'blue'] as const).map(color => <button key={color} className={`header-button zone-${color}`} aria-pressed={emergency === color} onClick={() => {
+              audio.stopAudition()
               setEmergency(color)
               window.scrollTo(0, 0)
             }}><span aria-hidden="true">{palette[color].symbol}</span><span>{emergencyLabels[color]}</span></button>)}
-            <button className="header-button pause-button" aria-label="暫停休息 5 分鐘" onClick={() => setPaused(true)}><CirclePause size={18} /><span className="pause-long">暫停休息 5 分鐘</span><span className="pause-short" aria-hidden="true">休息 5 分鐘</span></button>
+            <button className="header-button pause-button" aria-label="暫停休息 5 分鐘" onClick={() => { audio.stopAudition(); setPaused(true) }}><CirclePause size={18} /><span className="pause-long">暫停休息 5 分鐘</span><span className="pause-short" aria-hidden="true">休息 5 分鐘</span></button>
             <button className="header-button reset-button" aria-label="清空重置" onClick={clear}><RotateCcw size={16} /><span>清空重置</span></button>
           </div>
           <div className="header-personal">
@@ -153,10 +176,10 @@ export default function App() {
           <div className="tool-grid">{toolsFor(emergency).map(card => <ToolCard key={card.id} card={card} onClick={() => openTool(card)} />)}</div>
         </section>}
         <div key={session} hidden={!!emergency}>
-          <div hidden={mode !== 0}><CheckIn zone={zone} onZone={setZone} selected={bodyIds} onSelect={setBodyIds} onTool={openTool} /></div>
+          <div hidden={mode !== 0}><CheckIn zone={zone} onZone={setZone} selected={bodyIds} onSelect={setBodyIds} onTool={openTool} audio={audio} /></div>
           <div hidden={mode !== 1}><Timeline bodyIds={timelineBodyIds} onBody={setTimelineBodyIds} onTool={openTool} /></div>
-          <div hidden={mode !== 2}><SortGame active={mode === 2 && !emergency && !tool && !paused && !drawer} reduced={reduced} onTool={openTool} /></div>
-          <div hidden={mode !== 3}><Kit active={mode === 3 && !emergency && !paused} /></div>
+          <div hidden={mode !== 2}><SortGame active={studioVisible && mode === 2 && !emergency && !tool && !paused && !drawer} reduced={reduced} onTool={openTool} /></div>
+          <div hidden={mode !== 3}><Kit active={studioVisible && mode === 3 && !emergency && !paused} /></div>
           <div hidden={mode !== 4}><Wall onTool={openTool} /></div>
         </div>
       </main>
@@ -169,4 +192,11 @@ export default function App() {
       <div className={notice ? 'toast' : 'visually-hidden'} role="status">{notice}</div>
     </div>
   </LibraryContext.Provider>
+
+  return <>
+    {studioOpened && <Activity mode={studioVisible ? 'visible' : 'hidden'}>
+      {studio}
+    </Activity>}
+    {listening.kind !== 'none' && <ListeningPage result={listening} audio={audio} />}
+  </>
 }
