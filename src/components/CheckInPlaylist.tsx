@@ -1,13 +1,24 @@
 import { useState } from 'react'
 import { Link2 } from 'lucide-react'
-import { auditions, type AuditionId } from '../data/auditions'
-import { zones } from '../data/cards'
+import { auditions, auditionsForCard, zoneAuditions, type AuditionId } from '../data/auditions'
+import { cardNumber, checkInBodyCards, emotionCards, toolCards, zones } from '../data/cards'
 import { radioTracks } from '../lib/ambient'
 import { copyText } from '../lib/download'
 import { createListeningUrl, externalTrackUrl, listeningTrackToken, parseExternalTrack, parseListeningTrackToken, type ListeningTrack } from '../lib/listening-link'
 import { SectionHeading } from './Cards'
 
 type Moment = { track: ListeningTrack; keep: boolean } | null
+
+const cardGroups = [
+  { label: '身體訊號', cards: checkInBodyCards },
+  { label: '情緒單曲', cards: emotionCards },
+  { label: '調節工具', cards: toolCards },
+].map(({ label, cards }) => ({ label, options: cards.flatMap(card => {
+  const [id] = auditionsForCard(card.id)
+  return id ? [{ id, title: `TRACK ${cardNumber(card)} · ${auditions[id].title}` }] : []
+}) }))
+const cardTracks = new Set(cardGroups.flatMap(group => group.options.map(option => option.id)))
+const extraTracks = Object.values(zoneAuditions).flat().filter(id => !cardTracks.has(id))
 
 function MomentField({ title, value, recent, onChange }: {
   title: string
@@ -39,8 +50,11 @@ function MomentField({ title, value, recent, onChange }: {
     <legend>{title}</legend>
     <select aria-label="選擇曲目" value={token} onChange={event => choose(parseListeningTrackToken(event.target.value))}>
       <option value="">先留白</option>
-      <optgroup label="身體與氛圍試聽">
-        {Object.entries(auditions).map(([id, clip]) => <option key={id} value={`audition:${id}`}>{clip.title}</option>)}
+      {cardGroups.map(({ label, options }) => <optgroup key={label} label={label}>
+        {options.map(({ id, title }) => <option key={id} value={`audition:${id}`}>{title}</option>)}
+      </optgroup>)}
+      <optgroup label="四色氛圍試聽">
+        {extraTracks.map(id => <option key={id} value={`audition:${id}`}>{auditions[id].title}</option>)}
       </optgroup>
       <optgroup label="四色電台">
         {zones.map(zone => <option key={zone} value={`radio:${zone}`}>{radioTracks[zone].name}</option>)}
