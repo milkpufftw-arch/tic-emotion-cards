@@ -46,3 +46,42 @@ test('every audition is a short decodable file with quiet ends', async ({ page }
     expect(clip.audible).toBeTruthy()
   }
 })
+
+test('auditions retain midrange at 25% playback volume', async ({ page }) => {
+  await page.goto('./')
+  const levels = await page.evaluate(async () => {
+    const { auditions } = await import('/tic-emotion-cards/src/data/auditions.ts')
+    const decoder = new AudioContext()
+    try {
+      const results: { file: string; db: number; peak: number }[] = []
+      for (const { file } of Object.values(auditions)) {
+        const response = await fetch(new URL(`audio/auditions/${file}`, location.href))
+        const clip = await decoder.decodeAudioData(await response.arrayBuffer())
+        const render = new OfflineAudioContext(1, clip.length, clip.sampleRate)
+        const voice = render.createBufferSource()
+        const level = render.createGain()
+        const speaker = render.createBiquadFilter()
+        voice.buffer = clip
+        level.gain.value = .25 * .6 * .7
+        // A 350 Hz high-pass approximates bass roll-off. It does not model a specific phone.
+        speaker.type = 'highpass'
+        speaker.frequency.value = 350
+        speaker.Q.value = -3.01
+        voice.connect(level).connect(speaker).connect(render.destination)
+        voice.start()
+        const samples = (await render.startRendering()).getChannelData(0)
+        let peak = 0
+        let power = 0
+        for (const value of samples) {
+          power += value * value
+          peak = Math.max(peak, Math.abs(value))
+        }
+        results.push({ file, db: 10 * Math.log10(power / samples.length), peak })
+      }
+      return results
+    } finally { await decoder.close() }
+  })
+  expect(levels).toHaveLength(71)
+  expect(levels.filter(({ db }) => db < -50)).toEqual([])
+  expect(levels.filter(({ peak }) => peak > .07)).toEqual([])
+})
