@@ -3,6 +3,7 @@ import { ArrowRight, ListMusic, Plus, X } from 'lucide-react'
 import { bodyCards, cards, emotionCards, toolsFor, type Card, type Zone } from '../data/cards'
 import { CardChoice, RecordCard, Strength, ToolCard, ZoneFilter } from '../components/Cards'
 import { Dialog } from '../components/Dialog'
+import { useLibrary } from '../lib/library'
 
 const steps = [
   { title: '片頭', subtitle: '當時發生的事', group: null },
@@ -15,6 +16,7 @@ const pickerTitles = { body: '選擇身體訊號', emotion: '選擇情緒單曲'
 type Group = keyof typeof pickerTitles
 
 export function Timeline({ bodyIds, onBody, onTool }: { bodyIds: number[]; onBody: (ids: number[]) => void; onTool: (card: Card) => void }) {
+  const { audio, lastAudition } = useLibrary()
   const [event, setEvent] = useState('')
   const [chosen, setChosen] = useState<Record<'emotion' | 'tool', number[]>>({ emotion: [], tool: [] })
   const [strength, setStrength] = useState<Record<number, number>>({})
@@ -27,12 +29,20 @@ export function Timeline({ bodyIds, onBody, onTool }: { bodyIds: number[]; onBod
     const removing = list.includes(id)
     if (!removing && list.length === 2) return
     const next = removing ? list.filter(value => value !== id) : [...list, id]
-    if (removing) setStrength(current => ({ ...current, [id]: 3 }))
+    if (removing) {
+      setStrength(current => ({ ...current, [id]: 3 }))
+      if (lastAudition?.source === id) audio.stopAudition()
+    }
     if (group === 'body') onBody(next)
     else setChosen(current => ({ ...current, [group]: next }))
   }
 
   const available = picker === 'body' ? bodyCards : picker === 'emotion' ? emotionCards.filter(card => card.color === zone) : toolsFor(zone)
+
+  function closePicker() {
+    audio.stopAudition()
+    setPicker(null)
+  }
 
   return <>
     <header className="mode-intro">
@@ -54,18 +64,18 @@ export function Timeline({ bodyIds, onBody, onTool }: { bodyIds: number[]; onBod
                   : <RecordCard card={card} onTool={onTool} details={group === 'emotion' && <Strength title={card.title} value={strength[card.id] ?? 3} onChange={value => setStrength(current => ({ ...current, [card.id]: value }))} />} />}
                 <button className="icon-button remove-card" aria-label={'移除 ' + card.title} onClick={() => toggle(group, card.id)}><X size={16} /></button>
               </div>)}
-              <button className="secondary pick-button" onClick={() => { setZone('red'); setPicker(group) }}><Plus size={17} />{pickerTitles[group]}</button>
+              <button className="secondary pick-button" onClick={() => { audio.stopAudition(); setZone('red'); setPicker(group) }}><Plus size={17} />{pickerTitles[group]}</button>
             </div>}
         </section>
       })}
     </div>
-    {picker && <Dialog title={pickerTitles[picker]} variant="wide" onClose={() => setPicker(null)}>
+    {picker && <Dialog title={pickerTitles[picker]} variant="wide" onClose={closePicker}>
       <p className="dialog-hint">可以選 1–2 張，也可以留白。已選 {selection[picker].length} / 2</p>
-      {picker !== 'body' && <ZoneFilter value={zone} onChange={setZone} />}
+      {picker !== 'body' && <ZoneFilter value={zone} onChange={color => { audio.stopAudition(); setZone(color) }} />}
       <div className="picker-grid">
         {available.map(card => <CardChoice key={card.id} card={card} selected={selection[picker].includes(card.id)} disabled={selection[picker].length >= 2 && !selection[picker].includes(card.id)} onClick={() => toggle(picker, card.id)} />)}
       </div>
-      <div className="dialog-actions"><button className="primary" onClick={() => setPicker(null)}>完成選擇</button></div>
+      <div className="dialog-actions"><button className="primary" onClick={closePicker}>完成選擇</button></div>
     </Dialog>}
   </>
 }

@@ -1,8 +1,11 @@
 import { createContext, useContext, type ReactNode } from 'react'
-import type { Card } from '../data/cards'
+import type { AuditionId } from '../data/auditions'
+import type { Card, Zone } from '../data/cards'
+import type { AmbientAudio } from './ambient'
 import type { PosterDownload } from './download'
 
 export interface Favorite { card: Card; note: string }
+export interface AuditionSelection { source: Zone | number; id: AuditionId }
 
 interface Library {
   favorites: Favorite[]
@@ -11,6 +14,9 @@ interface Library {
   exporting: boolean
   exportNotice: string
   posterDownload: PosterDownload | null
+  audio: AmbientAudio
+  lastAudition: AuditionSelection | null
+  playPreview: (source: AuditionSelection['source'], id: AuditionId) => void
 }
 
 export const LibraryContext = createContext<Library | null>(null)

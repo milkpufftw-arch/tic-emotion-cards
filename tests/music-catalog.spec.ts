@@ -1,20 +1,25 @@
 import { expect, test } from '@playwright/test'
 
-test('curated catalog matches the approved scope', async ({ page }) => {
+test('all 66 cards have distinct playable tracks and the four zones keep their alternatives', async ({ page }) => {
   await page.goto('./')
   const result = await page.evaluate(async () => {
-    const catalog = await import('/tic-emotion-cards/src/data/auditions.ts').catch(() => null)
-    if (!catalog) return null
+    const catalog = await import('/tic-emotion-cards/src/data/auditions.ts')
+    const { cards, checkInBodyCards } = await import('/tic-emotion-cards/src/data/cards.ts')
+    const cardIds = [...new Set([...cards, ...checkInBodyCards].map(card => card.id))]
     return {
       files: Object.values(catalog.auditions).map(item => item.file),
       zones: Object.values(catalog.zoneAuditions).map(ids => ids.length),
-      body: Object.keys(catalog.bodyAuditions).map(Number),
+      tracks: cardIds.map(id => catalog.auditionsForCard?.(id)[0] ?? null),
+      knownHeartbeats: catalog.auditionsForCard?.(1) ?? null,
+      missingTracks: cardIds.filter(id => !catalog.auditionsForCard?.(id).every(track => !!catalog.auditions[track])),
     }
   })
-  expect(result).not.toBeNull()
-  expect(new Set(result?.files).size).toBe(12)
-  expect(result?.zones).toEqual([2, 2, 2, 2])
-  expect(result?.body).toEqual([1, 2, 5, 16, 61, 63, 65])
+  expect(result.missingTracks).toEqual([])
+  expect(result.tracks).toHaveLength(66)
+  expect(new Set(result.tracks).size).toBe(66)
+  expect(new Set(result.files).size).toBe(71)
+  expect(result.zones).toEqual([2, 2, 2, 2])
+  expect(result.knownHeartbeats).toEqual(['red-dense', 'anticipation'])
 })
 
 test('every audition is a short decodable file with quiet ends', async ({ page }) => {
@@ -33,7 +38,7 @@ test('every audition is a short decodable file with quiet ends', async ({ page }
       }))
     } finally { await context.close() }
   })
-  expect(clips).toHaveLength(12)
+  expect(clips).toHaveLength(71)
   for (const clip of clips) {
     expect(clip.duration).toBeGreaterThanOrEqual(5)
     expect(clip.duration).toBeLessThanOrEqual(8)

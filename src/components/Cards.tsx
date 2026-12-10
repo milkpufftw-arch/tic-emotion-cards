@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
-import { Check, Download, Heart, Play, Plus, RotateCcw } from 'lucide-react'
+import { Check, CircleAlert, Download, Headphones, Heart, Play, Plus, RotateCcw, Square } from 'lucide-react'
+import { auditions, auditionsForCard } from '../data/auditions'
 import { cardNumber, palette, type Card, type Zone, zones } from '../data/cards'
 import { useLibrary } from '../lib/library'
 
@@ -28,10 +29,21 @@ export function CardCode({ card }: { card: Card }) {
 }
 
 export function CardActions({ card }: { card: Card }) {
-  const { favorites, toggleFavorite, exportPoster, exporting } = useLibrary()
+  const { favorites, toggleFavorite, exportPoster, exporting, audio, lastAudition, playPreview } = useLibrary()
   const saved = favorites.some(favorite => favorite.card.id === card.id)
   const number = cardNumber(card)
+  const [clip] = auditionsForCard(card.id)
+  const ownsAudition = lastAudition?.source === card.id
+  const active = ownsAudition && !!(audio.auditionLoading || audio.auditionPlaying)
+  const error = ownsAudition ? audio.auditionError : ''
   return <div className="card-actions">
+    {clip && <button type="button" className="icon-button card-audition-button" aria-pressed={active}
+      aria-label={`${active ? '停止試聽' : '試聽'} TRACK ${number} ${card.title}`}
+      title={error || (active ? '停止試聽' : `試聽《${auditions[clip].title}》`)} onClick={event => {
+        event.stopPropagation()
+        if (active) audio.stopAudition()
+        else playPreview(card.id, clip)
+      }}>{active ? <Square size={15} aria-hidden="true" /> : error ? <CircleAlert size={16} aria-hidden="true" /> : <Headphones size={16} aria-hidden="true" />}</button>}
     <button type="button" className="icon-button favorite-button" aria-label={`收藏 TRACK ${number} ${card.title}`} aria-pressed={saved} onClick={event => {
       event.stopPropagation()
       toggleFavorite(card)
@@ -60,13 +72,12 @@ export function Strength({ title, value, onChange }: { title: string; value: num
   </label>
 }
 
-export function CardChoice({ card, selected, disabled, onClick, note }: { card: Card; selected: boolean; disabled: boolean; onClick: () => void; note?: string }) {
+export function CardChoice({ card, selected, disabled, onClick }: { card: Card; selected: boolean; disabled: boolean; onClick: () => void }) {
   return <article className={`album-card zone-${card.color}`}>
     <button type="button" className="album-select card-choice" aria-pressed={selected} disabled={disabled} onClick={onClick}>
       <CoverArt card={card} />
       <CardCode card={card} />
       <span className="album-caption"><strong>{card.title}</strong><span aria-hidden="true">{selected ? <Check size={17} /> : <Plus size={17} />}</span></span>
-      {note && <small className="card-audition-hint">{note}</small>}
     </button>
     <CardActions card={card} />
   </article>

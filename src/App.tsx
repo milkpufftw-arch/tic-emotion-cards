@@ -14,7 +14,7 @@ import { ListeningPage } from './modes/ListeningPage'
 import { useAmbientAudio } from './lib/ambient'
 import { parseListeningHash } from './lib/listening-link'
 import { renderPoster, startPosterDownload, type PosterDownload } from './lib/download'
-import { LibraryContext, type Favorite } from './lib/library'
+import { LibraryContext, type AuditionSelection, type Favorite } from './lib/library'
 
 const modes = ['今日氛圍', '單曲時間軸', '切歌快選', '我的急救歌單', '唱片牆 (60)']
 const emergencyLabels = { red: '紅區降噪', blue: '藍區喚醒' }
@@ -31,6 +31,7 @@ export default function App() {
   const [timelineBodyIds, setTimelineBodyIds] = useState<number[]>([])
   const [favorites, setFavorites] = useState<Favorite[]>([])
   const [drawer, setDrawer] = useState(false)
+  const [lastAudition, setLastAudition] = useState<AuditionSelection | null>(null)
   const [notice, setNotice] = useState('')
   const [exporting, setExporting] = useState(false)
   const [posterDownload, setPosterDownload] = useState<PosterDownload | null>(null)
@@ -39,6 +40,11 @@ export default function App() {
   const exportJob = useRef<AbortController | null>(null)
   const emergencyHeading = useRef<HTMLHeadingElement>(null)
   const audio = useAmbientAudio()
+
+  function playPreview(source: AuditionSelection['source'], id: AuditionSelection['id']) {
+    setLastAudition({ source, id })
+    audio.playAudition(id)
+  }
 
   const changeListeningRoute = useEffectEvent(() => {
     const next = parseListeningHash(window.location.hash)
@@ -123,6 +129,7 @@ export default function App() {
     setPosterDownload(null)
     audio.reset()
     setSession(current => current + 1)
+    setLastAudition(null)
     setZone(null)
     setBodyIds([])
     setTimelineBodyIds([])
@@ -135,7 +142,7 @@ export default function App() {
   }
 
   const studioVisible = listening.kind === 'none'
-  const studio = <LibraryContext.Provider value={{ favorites, toggleFavorite, exportPoster: (content, name) => { void exportPoster(content, name) }, exporting, exportNotice: notice, posterDownload }}>
+  const studio = <LibraryContext.Provider value={{ favorites, toggleFavorite, exportPoster: (content, name) => { void exportPoster(content, name) }, exporting, exportNotice: notice, posterDownload, audio, lastAudition, playPreview }}>
     <div className={`app${reduced ? ' reduce-motion' : ''}`}>
       <a className="skip-link" href="#main">跳到主要內容</a>
       <header className="app-header">
@@ -159,7 +166,7 @@ export default function App() {
             <button type="button" className="header-button motion-button" role="switch" aria-label="減少動態" aria-checked={reduced} title="減少動態" onClick={() => setReduced(value => !value)}>
               <Waves size={18} /><span>減少動態</span>
             </button>
-            <button className="header-button open-favorites" aria-label={`我的收藏 (${favorites.length})`} onClick={() => setDrawer(true)}>
+            <button className="header-button open-favorites" aria-label={`我的收藏 (${favorites.length})`} onClick={() => { audio.stopAudition(); setDrawer(true) }}>
               <Heart size={18} fill={favorites.length ? 'currentColor' : 'none'} /><span>我的收藏</span> <strong>{favorites.length}</strong>
             </button>
           </div>
@@ -167,7 +174,7 @@ export default function App() {
       </header>
       <main id="main" className="page" tabIndex={-1}>
         {emergency && <section className={`emergency-view zone-${emergency}`}>
-          <button className="secondary back-button" onClick={() => { setEmergency(null); document.getElementById('main')?.focus() }}><ArrowLeft size={17} /> 返回上一頁</button>
+          <button className="secondary back-button" onClick={() => { audio.stopAudition(); setEmergency(null); document.getElementById('main')?.focus() }}><ArrowLeft size={17} /> 返回上一頁</button>
           <header className="mode-intro">
             <p className="zone-label">{palette[emergency].symbol} {palette[emergency].metaphor}</p>
             <h1 ref={emergencyHeading} tabIndex={-1}>{emergencyLabels[emergency]}</h1>
@@ -176,7 +183,7 @@ export default function App() {
           <div className="tool-grid">{toolsFor(emergency).map(card => <ToolCard key={card.id} card={card} onClick={() => openTool(card)} />)}</div>
         </section>}
         <div key={session} hidden={!!emergency}>
-          <div hidden={mode !== 0}><CheckIn zone={zone} onZone={setZone} selected={bodyIds} onSelect={setBodyIds} onTool={openTool} audio={audio} /></div>
+          <div hidden={mode !== 0}><CheckIn zone={zone} onZone={setZone} selected={bodyIds} onSelect={setBodyIds} onTool={openTool} /></div>
           <div hidden={mode !== 1}><Timeline bodyIds={timelineBodyIds} onBody={setTimelineBodyIds} onTool={openTool} /></div>
           <div hidden={mode !== 2}><SortGame active={studioVisible && mode === 2 && !emergency && !tool && !paused && !drawer} reduced={reduced} onTool={openTool} /></div>
           <div hidden={mode !== 3}><Kit active={studioVisible && mode === 3 && !emergency && !paused} /></div>
@@ -184,11 +191,11 @@ export default function App() {
         </div>
       </main>
       <Player audio={audio} zone={zone} />
-      {tool && <Regulation key={tool.id} card={tool} onClose={() => setTool(null)} />}
+      {tool && <Regulation key={tool.id} card={tool} onClose={() => { audio.stopAudition(); setTool(null) }} />}
       {paused && <SafePause onClose={() => setPaused(false)} audio={audio} />}
       {drawer && <Favorites zone={zone} bodyIds={bodyIds} timelineBodyIds={timelineBodyIds}
         onNote={(id, note) => setFavorites(current => current.map(item => item.card.id === id ? { ...item, note } : item))}
-        onClose={() => setDrawer(false)} />}
+        onClose={() => { audio.stopAudition(); setDrawer(false) }} />}
       <div className={notice ? 'toast' : 'visually-hidden'} role="status">{notice}</div>
     </div>
   </LibraryContext.Provider>

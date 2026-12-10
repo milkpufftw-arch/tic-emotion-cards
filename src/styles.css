@@ -110,7 +110,6 @@ button, .studio-link { transition: border-color 150ms ease, background-color 150
 .audition-opt-in p, .audition-status { font-size: .86rem; color: var(--muted); }
 .audition-controls { margin-block: 12px 16px; padding: 10px 12px; border: 1px solid var(--edge); border-radius: 12px; background: var(--panel); }
 .audition-opt-in [aria-checked="true"], .audition-controls [aria-pressed="true"] { border-color: var(--green); color: var(--green); }
-.card-audition-hint { display: block; margin-inline: 8px; color: var(--green); }
 .zone-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 15px; }
 .zone-album, .album-card { text-align: left; min-width: 0; background: var(--panel); border: 1px solid var(--edge); border-radius: 15px; position: relative; }
 .zone-album { padding: 8px; display: flex; flex-direction: column; }
@@ -179,6 +178,7 @@ button, .studio-link { transition: border-color 150ms ease, background-color 150
 .icon-button:hover { background: #343743; border-color: #555b67; }
 .card-actions .icon-button { width: 34px; height: 34px; border-radius: 50%; background: #15171be8; border-color: #dbdbd63f; }
 .card-actions .icon-button:hover, .card-actions .icon-button:focus-visible { background: #35363e; }
+.card-actions .card-audition-button[aria-pressed=true] { color: var(--green); border-color: var(--green); }
 .icon-button:disabled { opacity: .45; }
 .favorite-button[aria-pressed=true] { color: #eca69d; }
 .body-grid, .tool-grid, .picker-grid, .wall-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
@@ -245,11 +245,17 @@ input[type=checkbox], input[type=range] { accent-color: var(--accent, var(--gree
 .flip-toggle:focus-visible { outline-offset: -3px; }
 .launch-tool { position: absolute; z-index: 3; left: 8px; bottom: 6px; padding-inline: 8px; font-size: .75rem; }
 .record-card .strength { padding: 7px 9px 0; border-top: 1px solid var(--edge); }
-@container (max-width: 169px) {
+@container (max-width: 199px) {
   .album-select .card-code, .flip-face .card-code { top: 48px; }
   .flip-back { padding-top: 78px; }
+}
+@container (max-width: 169px) {
   .launch-tool { min-height: 38px; padding-inline: 5px; font-size: .68rem; }
   .launch-tool svg { width: 13px; }
+}
+@container (max-width: 125px) {
+  .album-card .card-actions { right: 6px; gap: 2px; }
+  .album-card .card-actions .icon-button { width: 28px; height: 28px; }
 }
 .zone-filter { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 12px; }
 .zone-filter button { min-height: 42px; padding: 6px 11px; border: 1px solid var(--edge); border-radius: 999px; color: var(--accent-text, var(--muted)); background: var(--panel); font-size: .85rem; font-weight: 650; }

@@ -12,7 +12,7 @@ const options = [
 ] as const
 
 export function SortGame({ active, reduced, onTool }: { active: boolean; reduced: boolean; onTool: (card: Card) => void }) {
-  const { favorites: libraryFavorites, toggleFavorite } = useLibrary()
+  const { favorites: libraryFavorites, toggleFavorite, audio } = useLibrary()
   const [deck, setDeck] = useState<'emotion' | 'tool' | null>(null)
   const [index, setIndex] = useState(0)
   const [answers, setAnswers] = useState<Record<number, number>>({})
@@ -30,6 +30,7 @@ export function SortGame({ active, reduced, onTool }: { active: boolean; reduced
 
   function sort(choice: number) {
     if (!deck || done || discarding) return
+    audio.stopAudition()
     setAnswers(current => ({ ...current, [card.id]: choice }))
     if (choice === 0 && !libraryFavorites.some(item => item.card.id === card.id)) toggleFavorite(card)
     if (choice === 2 && !reduced && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) setDiscarding(true)
@@ -86,7 +87,7 @@ export function SortGame({ active, reduced, onTool }: { active: boolean; reduced
       </> : done ? <>
         <h2>很有感・收藏</h2>
         {favorites.length ? <ul className="favorite-list">{favorites.map(item => <li className={`zone-${item.color}`} key={item.id}><CardCode card={item} /><strong>{item.title}</strong><CardActions card={item} /></li>)}</ul> : <p>這一輪沒有收入這一疊的卡片。</p>}
-        <button className="secondary btn" onClick={() => { setDeck(null); timer.reset() }}><RotateCcw size={17} /> 回到牌組選擇</button>
+        <button className="secondary btn" onClick={() => { audio.stopAudition(); setDeck(null); timer.reset() }}><RotateCcw size={17} /> 回到牌組選擇</button>
       </> : <>
         <div className="game-status"><span>第 {index + 1} 張 ／ 共 {group.length} 張</span><span><Timer size={18} /> {clock(timer.remaining)}</span></div>
         {timer.remaining === 0 && <p role="status">30 秒到了。可以繼續選歌，也可以看看目前的結果。</p>}
@@ -96,7 +97,7 @@ export function SortGame({ active, reduced, onTool }: { active: boolean; reduced
         <div className="sort-controls">
           {options.map(({ label, icon: Icon, key }, choice) => <button className="secondary btn" key={key} onClick={() => sort(choice)} disabled={discarding}><Icon size={20} aria-hidden="true" />{label}</button>)}
         </div>
-        <button className="text-button" onClick={() => setDone(true)} disabled={discarding}>結束這輪，看收藏結果</button>
+        <button className="text-button" onClick={() => { audio.stopAudition(); setDone(true) }} disabled={discarding}>結束這輪，看收藏結果</button>
       </>}
     </section>
   </>
